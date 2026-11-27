@@ -1,0 +1,21 @@
+{
+  "status": "passed",
+  "time": 1795757296.5457132,
+  "pid": 2516145,
+  "worker_rank": 0,
+  "num_envs": 4,
+  "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+  "render_pci_expected": "0000:d1:00.0",
+  "render_pci_actual": [
+    "0000:d1:00.0",
+    "0000:d1:00.0",
+    "0000:d1:00.0",
+    "0000:d1:00.0"
+  ],
+  "reset_count": 2,
+  "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+  "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+  "vector_class_module": "robotwin.envs.vector_env",
+  "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+  "single_thread_render": false
+}

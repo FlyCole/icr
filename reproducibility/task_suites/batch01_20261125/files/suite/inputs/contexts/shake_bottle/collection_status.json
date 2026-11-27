@@ -1,0 +1,28 @@
+{
+  "pid": 1526391,
+  "stage": "complete",
+  "covered": [
+    "left",
+    "right"
+  ],
+  "missing": [],
+  "validation": {
+    "complete": true,
+    "task_name": "shake_bottle",
+    "manifest": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/inputs/contexts/shake_bottle/manifest.json",
+    "context_match_mode": "arm",
+    "required_arms": [
+      "left",
+      "right"
+    ],
+    "covered": [
+      "left",
+      "right"
+    ],
+    "missing": [],
+    "demo_seeds": [
+      100000,
+      100001
+    ]
+  }
+}

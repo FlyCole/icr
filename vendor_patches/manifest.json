@@ -2,7 +2,7 @@
   "modules": [
     {
       "base_commit": "8fc378bceb3e761442e9bd0936a682455b4d35b8",
-      "expected_tree": "b2fd684ca909d095ea222fe658783559132dd94f",
+      "expected_tree": "39ae826206685295639fe913f39b384184cd0647",
       "files": [
         {
           "blob": "4e6ad7a886b5d104bcf086d0d96c05a6ad40375c",
@@ -33,11 +33,11 @@
           "size": 57796
         },
         {
-          "blob": "6d694494aa3e8dbb70887e2bebbad7ccf01c01bc",
+          "blob": "686a7537af902ac63f7050495034f55f1ca2fcb2",
           "mode": "100644",
           "path": "rlinf/envs/sim/robotwin/robotwin_env.py",
-          "sha256": "365e6c1efea9219d969de2024e849d270da405b3b4d07a3ce59c1c7fdafc6b8e",
-          "size": 21737
+          "sha256": "54a9d10417723d509b752faf1eada738286e14d82c8c3aca0dd836658eff4a69",
+          "size": 22492
         },
         {
           "blob": "2195cb7545273adf1a2049d0c4b1775b712d1c35",
@@ -96,11 +96,18 @@
           "size": 26392
         },
         {
-          "blob": "c176c98df84c9cfe5b437ee126ed4086e7cc751d",
+          "blob": "119bd1d92e397de8c3b0fa48478dd19fe9738b90",
+          "mode": "100644",
+          "path": "rlinf/utils/dsrl_bootstrap.py",
+          "sha256": "5fd977622a81ca9aeef342dfae2fdd57cddb6d9edfbe595019c8280ea054643a",
+          "size": 2521
+        },
+        {
+          "blob": "7309603686472bd9b8fbbe2e09ccb3ab5bb6efb3",
           "mode": "100644",
           "path": "rlinf/utils/env_helpers/reward_context.py",
-          "sha256": "078963b6bbc20819609cb0bfa42043767769a6aae26a7a71a701e0081fd98653",
-          "size": 6964
+          "sha256": "82b32b345f56a3abec3823f3ce7ff3e5487e3c52e4e1aa69bb6b9dfb397b33aa",
+          "size": 8628
         },
         {
           "blob": "8309f9fa1bc609fc85ea901d235ae3e1b464e2b2",
@@ -110,18 +117,18 @@
           "size": 32571
         },
         {
-          "blob": "49cdad11cb812ce7ff94c1132ece5a0f2d26aa5b",
+          "blob": "4645418e29428ac8f8a716a54dde624eea27e7b7",
           "mode": "100644",
           "path": "rlinf/workers/actor/fsdp_sac_policy_worker.py",
-          "sha256": "4d80e6b6d209903605dae41472f0a5ff13e2cbd210dd0e88eb0f1cfdcf01f5ba",
-          "size": 51474
+          "sha256": "4645b2f63b431ffa3e9c244d3d9d940efb4adf9982196c8e6b8d665410f6c7c0",
+          "size": 52346
         },
         {
-          "blob": "6a296f5d723f44e96ecf2ef786f07a3e9a22482c",
+          "blob": "1457444b20231500617d4ba1803ff0426927527e",
           "mode": "100644",
           "path": "rlinf/workers/env/env_worker.py",
-          "sha256": "00e0062c302efb5171d5ae0201afe775b54905818ad0f2253741f108ac191a87",
-          "size": 63381
+          "sha256": "457745072d75894cfac8b4cdb76f4f5e1ee1dbd7d03dde40f041213852633b87",
+          "size": 64691
         },
         {
           "blob": "e043802bf1d9a8a366aa351a17d045b8a85cfa80",
@@ -168,7 +175,7 @@
       ],
       "name": "third_party/rlinf",
       "patch": "rlinf.patch",
-      "patch_sha256": "95ad310709fc320ff3190204ce6cb90c8bb9dce322f1cf0b778bd2bd6429900c",
+      "patch_sha256": "55ceebdba6a685b966814c619fa00ce964fb9f74e2a241f4f87f550d1b34cb3f",
       "path": "third_party/rlinf",
       "url": "https://github.com/RLinf/RLinf.git"
     },
@@ -206,7 +213,7 @@
     },
     {
       "base_commit": "b68c27ef7df11cdebdfef995c78644c3cb33cdf3",
-      "expected_tree": "b052f4c3b68a10b1680596dbdd646e7f27667488",
+      "expected_tree": "f76fc6cac4310e7bb9ac7eeb931606902ee3aa1e",
       "files": [
         {
           "blob": "a9754441d1bb46d2be81edb861476fa89c2ae868",
@@ -230,18 +237,18 @@
           "size": 11613
         },
         {
-          "blob": "ee742cb73d36cfac9b08743ada3a16069c46a749",
+          "blob": "3d4e5cc95a2ba229c6fd55f340ec065938b84895",
           "mode": "100644",
           "path": "robometer/evals/context_demo.py",
-          "sha256": "cf3edc582210f1bb7eb2c21e6bad47196731c1ae5d3cabe6297ac4b8cbbcbe2e",
-          "size": 12690
+          "sha256": "51c9e7cf00b5960b5c250a9ffda31915e6c198ab2f3fcaa43b23b6639bb62d96",
+          "size": 16266
         },
         {
-          "blob": "6b322c69ac5df705dadabb386b7591fee5ba725a",
+          "blob": "8dbc3e5092e6f409a20222397c394426a9c4d2e4",
           "mode": "100755",
           "path": "robometer/evals/eval_server.py",
-          "sha256": "cb03547f760cfebdbbf4e16078e0b0171959db5b5f31f3d3b10d8171694e9e74",
-          "size": 38918
+          "sha256": "b5134f187a92f46be73cc9786ebd6c40fa893d90cdf3f423cbd1dd3be76661c3",
+          "size": 39185
         },
         {
           "blob": "2f705131df4c1106f4b1a74102b5295817014e70",
@@ -274,7 +281,7 @@
       ],
       "name": "third_party/robometer_v2",
       "patch": "robometer_v2.patch",
-      "patch_sha256": "8a64e405f7a44794fc5dac4ed8b23af63ad33eb66d687af840affdb4b1ac72bf",
+      "patch_sha256": "14e4b0316c30d233523860695fb3510f8dc0e9348f7a4649cf6fc0097fed2de0",
       "path": "third_party/robometer_v2",
       "url": "git@github.com:sNiper-Qian/robometer-v2.git"
     },

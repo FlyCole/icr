@@ -29,6 +29,8 @@ def reward_server():
         "fail_on_request": None,
         "success_prob": 0.25,
         "context_matching": False,
+        "context_match_mode": "object",
+        "context_demo_hashes": {},
         "context_requests": [],
         "context_override": None,
     }
@@ -90,11 +92,13 @@ def reward_server():
             }
             if state["context_matching"]:
                 result["outputs_context"] = {
-                    "context_match_mode": "object",
+                    "context_match_mode": state["context_match_mode"],
                     "selections": [
                         {
                             "context_object_key": state["context_override"] or key,
-                            "frames_sha256": ("a" if key.endswith("13") else "b") * 64,
+                            "frames_sha256": state["context_demo_hashes"].get(
+                                key, ("a" if key.endswith("13") else "b") * 64
+                            ),
                         }
                         for key in context_keys
                     ],

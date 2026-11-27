@@ -1,0 +1,156 @@
+{
+  "passed": true,
+  "storage": {
+    "free_GiB": 867.2559242248535,
+    "retained_checkpoint_budget_GiB": 405.0,
+    "peak_live_replay_budget_GiB": 311.62499999999994,
+    "reserve_GiB": 108,
+    "required_initial_GiB": 825,
+    "passed": true,
+    "replay_checkpoint_retention": false
+  },
+  "initial_gpu_sample": {
+    "time_utc": "2026-11-25T03:35:34.880700+00:00",
+    "gpus": [
+      {
+        "uuid": "GPU-c1b88f39-fe61-0353-5781-d6238e1059c2",
+        "pci": "0000:d1:00.0",
+        "name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+        "total_memory": "97887 MiB",
+        "used_memory": "25346 MiB",
+        "free_memory": "71902 MiB",
+        "gpu_utilization": "6 %",
+        "processes": [
+          {
+            "pid": 47483,
+            "type": "G",
+            "used_memory": "4 MiB",
+            "owned_session": false
+          },
+          {
+            "pid": 2965909,
+            "type": "C+G",
+            "used_memory": "12690 MiB",
+            "owned_session": false
+          },
+          {
+            "pid": 3066378,
+            "type": "C+G",
+            "used_memory": "12516 MiB",
+            "owned_session": false
+          }
+        ]
+      },
+      {
+        "uuid": "GPU-f5035f33-f603-d958-fa8f-cd19104074a6",
+        "pci": "0000:f1:00.0",
+        "name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+        "total_memory": "97887 MiB",
+        "used_memory": "17350 MiB",
+        "free_memory": "79899 MiB",
+        "gpu_utilization": "7 %",
+        "processes": [
+          {
+            "pid": 47483,
+            "type": "G",
+            "used_memory": "1525 MiB",
+            "owned_session": false
+          },
+          {
+            "pid": 47685,
+            "type": "G",
+            "used_memory": "1295 MiB",
+            "owned_session": false
+          },
+          {
+            "pid": 57054,
+            "type": "C+G",
+            "used_memory": "224 MiB",
+            "owned_session": false
+          },
+          {
+            "pid": 270267,
+            "type": "G",
+            "used_memory": "437 MiB",
+            "owned_session": false
+          },
+          {
+            "pid": 2149322,
+            "type": "G",
+            "used_memory": "72 MiB",
+            "owned_session": false
+          },
+          {
+            "pid": 2603501,
+            "type": "G",
+            "used_memory": "24 MiB",
+            "owned_session": false
+          },
+          {
+            "pid": 2965909,
+            "type": "C+G",
+            "used_memory": "370 MiB",
+            "owned_session": false
+          },
+          {
+            "pid": 3063501,
+            "type": "C+G",
+            "used_memory": "12634 MiB",
+            "owned_session": false
+          },
+          {
+            "pid": 3066378,
+            "type": "C+G",
+            "used_memory": "370 MiB",
+            "owned_session": false
+          }
+        ]
+      }
+    ]
+  },
+  "icon_cache_core": {
+    "core_source_sha256": {
+      "third_party/robometer_v2/robometer/models/rbm.py": "37c369db1f0337f18d67d974ffee7cc0a166f263f2f6fc4d770cdc80cafea21a",
+      "third_party/robometer_v2/robometer/models/context_kv_cache.py": "b057e307e8fe03c36c27c3ea236767d20ac2548a3f3737c5b887d83af19f71f5"
+    },
+    "reports": {
+      "fp32": {
+        "size": 86323,
+        "mtime_ns": 1793618228826090772,
+        "inode": 52963116,
+        "sha256": "b2335f4ac7e6cc85ef346a5204c84598157435ac6d0f1174c81757bb14a352e6",
+        "path": "/home/yifei/icr/outputs/icon_kv_cache_validation/checkpoint_fp32_validated.json"
+      },
+      "native": {
+        "size": 87584,
+        "mtime_ns": 1793618100064625847,
+        "inode": 52963114,
+        "sha256": "43235dbcbdf02018f66cf4f3ac1f41eed765f5f79ce5972d74205ab7d18f9ff1",
+        "path": "/home/yifei/icr/outputs/icon_kv_cache_validation/checkpoint_native_validated.json"
+      }
+    },
+    "approval_path": "/home/yifei/icr/outputs/icon_kv_cache_validation/validation_summary.json",
+    "scope": "unchanged numerical cache core only; new object-bank adapter requires this run's routing smoke",
+    "new_server_adapter_numerical_parity_claimed": false
+  },
+  "robometer": {
+    "deferred_until_method": true,
+    "gpu": 0,
+    "model_path": "/home/yifei/icr/checkpoints/Robometer-4B-inference",
+    "converter": {
+      "pid": 3183782,
+      "created_at_utc": "2026-11-25T03:35:37.676380+00:00",
+      "module_file": "/home/yifei/icr/third_party/robometer/robometer/models/utils.py",
+      "source_sha256": "f8622bef9e2e61eb7f92969244b2af378dd2f19db261ed96b251c98444d0d694",
+      "signature": "(bin_logits: torch.Tensor | numpy.ndarray, *, from_logits: bool = True) -> torch.Tensor | numpy.ndarray",
+      "from_logits_default": true,
+      "logits_sum_one_test": true,
+      "functional_test": {
+        "input_logits_sum": 1.0,
+        "expected_progress": 0.5733162611722946,
+        "actual_progress": 0.573316216468811
+      }
+    }
+  },
+  "upstream_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d"
+}

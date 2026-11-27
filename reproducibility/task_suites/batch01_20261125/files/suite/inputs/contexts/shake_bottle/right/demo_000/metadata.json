@@ -1,0 +1,62 @@
+{
+  "context_object_key": "right",
+  "demonstration_arm": "right",
+  "native_task_info": {
+    "{A}": "001_bottle/base3",
+    "{a}": "right"
+  },
+  "context_selection_evidence": {
+    "schema_version": 1,
+    "task_name": "shake_bottle",
+    "basis": "initial_native_task_info",
+    "native_task_info": {
+      "{A}": "001_bottle/base3",
+      "{a}": "right"
+    },
+    "arm": "right"
+  },
+  "actual_scene_seed": 100000,
+  "context_source": "motus",
+  "context_match_mode": "arm",
+  "policy_checkpoint": "/home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2",
+  "policy_seed": 1234,
+  "optimization_steps": 0,
+  "action_horizon": 32,
+  "action_chunk_size": 20,
+  "flow_steps": 5,
+  "episode_action_limit": 700,
+  "action_count_unit": "policy_actions",
+  "expert_save_freq": null,
+  "expert_planner_adapter": null,
+  "expert_plan_tries": null,
+  "schema_version": 1,
+  "task_name": "shake_bottle",
+  "task_instruction": "Grasp the bottle with white cap with the right arm and shake it.",
+  "simulator_success": true,
+  "split": "train",
+  "seed": 100000,
+  "requested_scene_seed": 100000,
+  "camera": "head",
+  "raw_rgb": true,
+  "frame_count": 97,
+  "action_count": 96,
+  "frame_shape": [
+    240,
+    320,
+    3
+  ],
+  "frames_dtype": "uint8",
+  "first_success_frame_index": 96,
+  "context_frames": 8,
+  "context_frame_indices": [
+    0,
+    14,
+    27,
+    41,
+    55,
+    69,
+    82,
+    96
+  ],
+  "frames_sha256": "fad8d11a9dd2693db9faf52f917e80d5b83853ed8029671367fc17ef42e4e471"
+}

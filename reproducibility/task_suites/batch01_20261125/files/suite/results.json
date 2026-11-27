@@ -1,0 +1,586 @@
+{
+  "results": [
+    {
+      "passed": true,
+      "task": "move_can_pot",
+      "method": "motus",
+      "stage": "eval",
+      "config_sha256": "e9642c65bdf4a5942fae8e169e9b724eb16e895ebed87481f69e5f7db572cf61",
+      "rendering": {
+        "passed": true,
+        "receipts": [
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/motus/eval/render_receipts/env_rank_0_pid_3261353.json",
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/motus/eval/render_receipts/env_rank_1_pid_3261355.json"
+        ],
+        "ranks": {
+          "0": {
+            "status": "passed",
+            "time": 1795580035.563373,
+            "pid": 3261353,
+            "worker_rank": 0,
+            "num_envs": 1,
+            "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+            "render_pci_expected": "0000:d1:00.0",
+            "render_pci_actual": [
+              "0000:d1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          },
+          "1": {
+            "status": "passed",
+            "time": 1795579856.7852724,
+            "pid": 3261355,
+            "worker_rank": 1,
+            "num_envs": 1,
+            "cuda_uuid": "f5035f33-f603-d958-fa8f-cd19104074a6",
+            "render_pci_expected": "0000:f1:00.0",
+            "render_pci_actual": [
+              "0000:f1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          }
+        },
+        "total_environments": 2,
+        "official_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "physical_gpus_verified": true
+      },
+      "exit_code": 0,
+      "wall_seconds": 1273.257568786852,
+      "pid": 3257780,
+      "argv": [
+        "/home/yifei/icr/rlinf/bin/python",
+        "-u",
+        "/home/yifei/icr/third_party/rlinf/evaluations/eval_embodied_agent.py",
+        "--config-path",
+        "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/move_can_pot",
+        "--config-name",
+        "motus_eval",
+        "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/motus/eval",
+        "hydra.output_subdir=null"
+      ],
+      "episodes": 150,
+      "successes": 18,
+      "success_rate": 0.12,
+      "checkpoint": "/home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2",
+      "model_load_evidence": [
+        "\u001b[36m(RolloutGroup(rank=1) pid=3261352)\u001b[0m [INFO 11:53:17 RolloutGroup-Rank-1][__init__.py:289] openpi[eval]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.35B params) from /home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2/model.safetensors precision=bf16 num_steps=5 action_horizon=32 action_chunk=20",
+        "\u001b[36m(RolloutGroup(rank=0) pid=3261350)\u001b[0m [INFO 11:53:17 RolloutGroup-Rank-0][__init__.py:289] openpi[eval]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.35B params) from /home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2/model.safetensors precision=bf16 num_steps=5 action_horizon=32 action_chunk=20"
+      ],
+      "native_action_limit": 400,
+      "training_collections": 0,
+      "attempts_per_collection": 0,
+      "critic_updates": 0,
+      "actor_updates": 0,
+      "recipe_sha256": "e17786a24dc8171a86728910eb982e6248ff1f549a46e21af4b2d7bec26d1d18"
+    },
+    {
+      "passed": true,
+      "task": "move_can_pot",
+      "method": "simulator",
+      "stage": "eval",
+      "config_sha256": "a65a5342affdad0931197ba9f8dd92decdee2a9c3931bc3dcf34ff96bc6be9d0",
+      "rendering": {
+        "passed": true,
+        "receipts": [
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/eval/render_receipts/env_rank_0_pid_877718.json",
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/eval/render_receipts/env_rank_1_pid_877720.json"
+        ],
+        "ranks": {
+          "0": {
+            "status": "passed",
+            "time": 1795608849.6615064,
+            "pid": 877718,
+            "worker_rank": 0,
+            "num_envs": 1,
+            "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+            "render_pci_expected": "0000:d1:00.0",
+            "render_pci_actual": [
+              "0000:d1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          },
+          "1": {
+            "status": "passed",
+            "time": 1795608582.890177,
+            "pid": 877720,
+            "worker_rank": 1,
+            "num_envs": 1,
+            "cuda_uuid": "f5035f33-f603-d958-fa8f-cd19104074a6",
+            "render_pci_expected": "0000:f1:00.0",
+            "render_pci_actual": [
+              "0000:f1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          }
+        },
+        "total_environments": 2,
+        "official_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "physical_gpus_verified": true
+      },
+      "exit_code": 0,
+      "wall_seconds": 1037.9353467379697,
+      "pid": 874163,
+      "argv": [
+        "/home/yifei/icr/rlinf/bin/python",
+        "-u",
+        "/home/yifei/icr/third_party/rlinf/evaluations/eval_embodied_agent.py",
+        "--config-path",
+        "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/move_can_pot",
+        "--config-name",
+        "simulator_eval",
+        "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/eval",
+        "hydra.output_subdir=null"
+      ],
+      "episodes": 150,
+      "successes": 91,
+      "success_rate": 0.6066666666666667,
+      "checkpoint": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/train/motus_move_can_pot_simulator/checkpoints/global_step_400",
+      "model_load_evidence": [
+        "\u001b[36m(RolloutGroup(rank=1) pid=877717)\u001b[0m [INFO 19:57:29 RolloutGroup-Rank-1][__init__.py:289] openpi[dsrl]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.36B params) from /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/train/motus_move_can_pot_simulator/checkpoints/global_step_400/actor/model_state_dict/full_weights.pt precision=bf16 num_steps=5 action_horizon=32 action_chunk=20",
+        "\u001b[36m(RolloutGroup(rank=0) pid=877714)\u001b[0m [INFO 19:57:29 RolloutGroup-Rank-0][__init__.py:289] openpi[dsrl]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.36B params) from /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/train/motus_move_can_pot_simulator/checkpoints/global_step_400/actor/model_state_dict/full_weights.pt precision=bf16 num_steps=5 action_horizon=32 action_chunk=20"
+      ],
+      "native_action_limit": 400,
+      "training_collections": 400,
+      "attempts_per_collection": 8,
+      "critic_updates": 7520,
+      "actor_updates": 3760,
+      "recipe_sha256": "e17786a24dc8171a86728910eb982e6248ff1f549a46e21af4b2d7bec26d1d18"
+    },
+    {
+      "passed": true,
+      "task": "move_can_pot",
+      "method": "icon",
+      "stage": "eval",
+      "config_sha256": "15694743d02fe7571ca48a577e0cc094623e7adb62338ca0d86ba7276e8320e6",
+      "rendering": {
+        "passed": true,
+        "receipts": [
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/icon/eval/render_receipts/env_rank_0_pid_2802808.json",
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/icon/eval/render_receipts/env_rank_1_pid_2802810.json"
+        ],
+        "ranks": {
+          "0": {
+            "status": "passed",
+            "time": 1795647006.3256536,
+            "pid": 2802808,
+            "worker_rank": 0,
+            "num_envs": 1,
+            "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+            "render_pci_expected": "0000:d1:00.0",
+            "render_pci_actual": [
+              "0000:d1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          },
+          "1": {
+            "status": "passed",
+            "time": 1795646730.6906393,
+            "pid": 2802810,
+            "worker_rank": 1,
+            "num_envs": 1,
+            "cuda_uuid": "f5035f33-f603-d958-fa8f-cd19104074a6",
+            "render_pci_expected": "0000:f1:00.0",
+            "render_pci_actual": [
+              "0000:f1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          }
+        },
+        "total_environments": 2,
+        "official_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "physical_gpus_verified": true
+      },
+      "exit_code": 0,
+      "wall_seconds": 1069.3899339069612,
+      "pid": 2799245,
+      "argv": [
+        "/home/yifei/icr/rlinf/bin/python",
+        "-u",
+        "/home/yifei/icr/third_party/rlinf/evaluations/eval_embodied_agent.py",
+        "--config-path",
+        "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/move_can_pot",
+        "--config-name",
+        "icon_eval",
+        "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/icon/eval",
+        "hydra.output_subdir=null"
+      ],
+      "episodes": 150,
+      "successes": 81,
+      "success_rate": 0.54,
+      "checkpoint": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/icon/train/motus_move_can_pot_icon/checkpoints/global_step_400",
+      "model_load_evidence": [
+        "\u001b[36m(RolloutGroup(rank=1) pid=2802807)\u001b[0m [INFO 06:32:55 RolloutGroup-Rank-1][__init__.py:289] openpi[dsrl]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.36B params) from /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/icon/train/motus_move_can_pot_icon/checkpoints/global_step_400/actor/model_state_dict/full_weights.pt precision=bf16 num_steps=5 action_horizon=32 action_chunk=20",
+        "\u001b[36m(RolloutGroup(rank=0) pid=2802805)\u001b[0m [INFO 06:32:55 RolloutGroup-Rank-0][__init__.py:289] openpi[dsrl]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.36B params) from /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/icon/train/motus_move_can_pot_icon/checkpoints/global_step_400/actor/model_state_dict/full_weights.pt precision=bf16 num_steps=5 action_horizon=32 action_chunk=20"
+      ],
+      "native_action_limit": 400,
+      "training_collections": 400,
+      "attempts_per_collection": 8,
+      "critic_updates": 7520,
+      "actor_updates": 3760,
+      "recipe_sha256": "e17786a24dc8171a86728910eb982e6248ff1f549a46e21af4b2d7bec26d1d18"
+    },
+    {
+      "passed": true,
+      "task": "move_can_pot",
+      "method": "robometer",
+      "stage": "eval",
+      "config_sha256": "ed2f68a821cfb5ce4168b666f646ec053aea939eb3ba158f4b8a085639586a7d",
+      "rendering": {
+        "passed": true,
+        "receipts": [
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/robometer/eval/render_receipts/env_rank_0_pid_512131.json",
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/robometer/eval/render_receipts/env_rank_1_pid_512133.json"
+        ],
+        "ranks": {
+          "0": {
+            "status": "passed",
+            "time": 1795683000.7831144,
+            "pid": 512131,
+            "worker_rank": 0,
+            "num_envs": 1,
+            "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+            "render_pci_expected": "0000:d1:00.0",
+            "render_pci_actual": [
+              "0000:d1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          },
+          "1": {
+            "status": "passed",
+            "time": 1795682716.9125981,
+            "pid": 512133,
+            "worker_rank": 1,
+            "num_envs": 1,
+            "cuda_uuid": "f5035f33-f603-d958-fa8f-cd19104074a6",
+            "render_pci_expected": "0000:f1:00.0",
+            "render_pci_actual": [
+              "0000:f1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          }
+        },
+        "total_environments": 2,
+        "official_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "physical_gpus_verified": true
+      },
+      "exit_code": 0,
+      "wall_seconds": 1053.6005330616608,
+      "pid": 508580,
+      "argv": [
+        "/home/yifei/icr/rlinf/bin/python",
+        "-u",
+        "/home/yifei/icr/third_party/rlinf/evaluations/eval_embodied_agent.py",
+        "--config-path",
+        "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/move_can_pot",
+        "--config-name",
+        "robometer_eval",
+        "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/robometer/eval",
+        "hydra.output_subdir=null"
+      ],
+      "episodes": 150,
+      "successes": 86,
+      "success_rate": 0.5733333333333334,
+      "checkpoint": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/robometer/train/motus_move_can_pot_robometer/checkpoints/global_step_400",
+      "model_load_evidence": [
+        "\u001b[36m(RolloutGroup(rank=1) pid=512130)\u001b[0m [INFO 16:33:01 RolloutGroup-Rank-1][__init__.py:289] openpi[dsrl]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.36B params) from /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/robometer/train/motus_move_can_pot_robometer/checkpoints/global_step_400/actor/model_state_dict/full_weights.pt precision=bf16 num_steps=5 action_horizon=32 action_chunk=20",
+        "\u001b[36m(RolloutGroup(rank=0) pid=512128)\u001b[0m [INFO 16:33:01 RolloutGroup-Rank-0][__init__.py:289] openpi[dsrl]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.36B params) from /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/robometer/train/motus_move_can_pot_robometer/checkpoints/global_step_400/actor/model_state_dict/full_weights.pt precision=bf16 num_steps=5 action_horizon=32 action_chunk=20"
+      ],
+      "native_action_limit": 400,
+      "training_collections": 400,
+      "attempts_per_collection": 8,
+      "critic_updates": 7520,
+      "actor_updates": 3760,
+      "recipe_sha256": "e17786a24dc8171a86728910eb982e6248ff1f549a46e21af4b2d7bec26d1d18"
+    },
+    {
+      "passed": true,
+      "task": "shake_bottle",
+      "method": "motus",
+      "stage": "eval",
+      "config_sha256": "afcd036da85a1e257ef00646431442884c9374d741017b168a3f00c2b8e4b15f",
+      "rendering": {
+        "passed": true,
+        "receipts": [
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/motus/eval/render_receipts/env_rank_0_pid_615742.json",
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/motus/eval/render_receipts/env_rank_1_pid_615744.json"
+        ],
+        "ranks": {
+          "0": {
+            "status": "passed",
+            "time": 1795684413.51901,
+            "pid": 615742,
+            "worker_rank": 0,
+            "num_envs": 1,
+            "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+            "render_pci_expected": "0000:d1:00.0",
+            "render_pci_actual": [
+              "0000:d1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          },
+          "1": {
+            "status": "passed",
+            "time": 1795684005.3315487,
+            "pid": 615744,
+            "worker_rank": 1,
+            "num_envs": 1,
+            "cuda_uuid": "f5035f33-f603-d958-fa8f-cd19104074a6",
+            "render_pci_expected": "0000:f1:00.0",
+            "render_pci_actual": [
+              "0000:f1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          }
+        },
+        "total_environments": 2,
+        "official_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "physical_gpus_verified": true
+      },
+      "exit_code": 0,
+      "wall_seconds": 1410.5866738669574,
+      "pid": 612184,
+      "argv": [
+        "/home/yifei/icr/rlinf/bin/python",
+        "-u",
+        "/home/yifei/icr/third_party/rlinf/evaluations/eval_embodied_agent.py",
+        "--config-path",
+        "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/shake_bottle",
+        "--config-name",
+        "motus_eval",
+        "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/motus/eval",
+        "hydra.output_subdir=null"
+      ],
+      "episodes": 150,
+      "successes": 92,
+      "success_rate": 0.6133333333333333,
+      "checkpoint": "/home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2",
+      "model_load_evidence": [
+        "\u001b[36m(RolloutGroup(rank=1) pid=615741)\u001b[0m [INFO 16:50:39 RolloutGroup-Rank-1][__init__.py:289] openpi[eval]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.35B params) from /home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2/model.safetensors precision=bf16 num_steps=5 action_horizon=32 action_chunk=20",
+        "\u001b[36m(RolloutGroup(rank=0) pid=615739)\u001b[0m [INFO 16:50:39 RolloutGroup-Rank-0][__init__.py:289] openpi[eval]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.35B params) from /home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2/model.safetensors precision=bf16 num_steps=5 action_horizon=32 action_chunk=20"
+      ],
+      "native_action_limit": 700,
+      "training_collections": 0,
+      "attempts_per_collection": 0,
+      "critic_updates": 0,
+      "actor_updates": 0,
+      "recipe_sha256": "e17786a24dc8171a86728910eb982e6248ff1f549a46e21af4b2d7bec26d1d18"
+    },
+    {
+      "passed": true,
+      "task": "shake_bottle",
+      "method": "simulator",
+      "stage": "eval",
+      "config_sha256": "1ddbaa4ad03597846f63a1230ac0f327dedcb0fa1bbd2660c24dd9cd89773f8c",
+      "rendering": {
+        "passed": true,
+        "receipts": [
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/simulator/eval/render_receipts/env_rank_0_pid_1486634.json",
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/simulator/eval/render_receipts/env_rank_1_pid_1486636.json"
+        ],
+        "ranks": {
+          "0": {
+            "status": "passed",
+            "time": 1795715952.2716749,
+            "pid": 1486634,
+            "worker_rank": 0,
+            "num_envs": 1,
+            "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+            "render_pci_expected": "0000:d1:00.0",
+            "render_pci_actual": [
+              "0000:d1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          },
+          "1": {
+            "status": "passed",
+            "time": 1795715931.2683477,
+            "pid": 1486636,
+            "worker_rank": 1,
+            "num_envs": 1,
+            "cuda_uuid": "f5035f33-f603-d958-fa8f-cd19104074a6",
+            "render_pci_expected": "0000:f1:00.0",
+            "render_pci_actual": [
+              "0000:f1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          }
+        },
+        "total_environments": 2,
+        "official_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "physical_gpus_verified": true
+      },
+      "exit_code": 0,
+      "wall_seconds": 1333.5596300880425,
+      "pid": 1483062,
+      "argv": [
+        "/home/yifei/icr/rlinf/bin/python",
+        "-u",
+        "/home/yifei/icr/third_party/rlinf/evaluations/eval_embodied_agent.py",
+        "--config-path",
+        "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/shake_bottle",
+        "--config-name",
+        "simulator_eval",
+        "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/simulator/eval",
+        "hydra.output_subdir=null"
+      ],
+      "episodes": 150,
+      "successes": 103,
+      "success_rate": 0.6866666666666666,
+      "checkpoint": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/simulator/train/motus_shake_bottle_simulator/checkpoints/global_step_400",
+      "model_load_evidence": [
+        "\u001b[36m(RolloutGroup(rank=0) pid=1486631)\u001b[0m [INFO 01:37:35 RolloutGroup-Rank-0][__init__.py:289] openpi[dsrl]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.36B params) from /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/simulator/train/motus_shake_bottle_simulator/checkpoints/global_step_400/actor/model_state_dict/full_weights.pt precision=bf16 num_steps=5 action_horizon=32 action_chunk=20",
+        "\u001b[36m(RolloutGroup(rank=1) pid=1486633)\u001b[0m [INFO 01:37:35 RolloutGroup-Rank-1][__init__.py:289] openpi[dsrl]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.36B params) from /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/simulator/train/motus_shake_bottle_simulator/checkpoints/global_step_400/actor/model_state_dict/full_weights.pt precision=bf16 num_steps=5 action_horizon=32 action_chunk=20"
+      ],
+      "native_action_limit": 700,
+      "training_collections": 400,
+      "attempts_per_collection": 8,
+      "critic_updates": 7520,
+      "actor_updates": 3760,
+      "recipe_sha256": "e17786a24dc8171a86728910eb982e6248ff1f549a46e21af4b2d7bec26d1d18"
+    },
+    {
+      "passed": true,
+      "task": "shake_bottle",
+      "method": "icon",
+      "stage": "eval",
+      "config_sha256": "32ab01b7ef7593375287289ea806bd3db84c448c520c0c73412ce7ffbeb56112",
+      "rendering": {
+        "passed": true,
+        "receipts": [
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/eval/render_receipts/env_rank_0_pid_2473684.json",
+          "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/eval/render_receipts/env_rank_1_pid_2473686.json"
+        ],
+        "ranks": {
+          "0": {
+            "status": "passed",
+            "time": 1795756829.5578113,
+            "pid": 2473684,
+            "worker_rank": 0,
+            "num_envs": 1,
+            "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+            "render_pci_expected": "0000:d1:00.0",
+            "render_pci_actual": [
+              "0000:d1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          },
+          "1": {
+            "status": "passed",
+            "time": 1795757032.1686192,
+            "pid": 2473686,
+            "worker_rank": 1,
+            "num_envs": 1,
+            "cuda_uuid": "f5035f33-f603-d958-fa8f-cd19104074a6",
+            "render_pci_expected": "0000:f1:00.0",
+            "render_pci_actual": [
+              "0000:f1:00.0"
+            ],
+            "reset_count": 76,
+            "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+            "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "vector_class_module": "robotwin.envs.vector_env",
+            "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+            "single_thread_render": false
+          }
+        },
+        "total_environments": 2,
+        "official_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "physical_gpus_verified": true
+      },
+      "exit_code": 0,
+      "wall_seconds": 1273.2247345671058,
+      "pid": 2470121,
+      "argv": [
+        "/home/yifei/icr/rlinf/bin/python",
+        "-u",
+        "/home/yifei/icr/third_party/rlinf/evaluations/eval_embodied_agent.py",
+        "--config-path",
+        "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/shake_bottle",
+        "--config-name",
+        "icon_eval",
+        "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/eval",
+        "hydra.output_subdir=null"
+      ],
+      "episodes": 150,
+      "successes": 111,
+      "success_rate": 0.74,
+      "checkpoint": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/train/motus_shake_bottle_icon/checkpoints/global_step_400",
+      "model_load_evidence": [
+        "\u001b[36m(RolloutGroup(rank=1) pid=2473683)\u001b[0m [INFO 13:03:16 RolloutGroup-Rank-1][__init__.py:289] openpi[dsrl]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.36B params) from /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/train/motus_shake_bottle_icon/checkpoints/global_step_400/actor/model_state_dict/full_weights.pt precision=bf16 num_steps=5 action_horizon=32 action_chunk=20",
+        "\u001b[36m(RolloutGroup(rank=0) pid=2473681)\u001b[0m [INFO 13:03:16 RolloutGroup-Rank-0][__init__.py:289] openpi[dsrl]: loaded Pi0Config(dtype='bfloat16', paligemma_variant='gemma_2b', action_expert_variant='gemma_300m', pointnet_variant='pcd', action_dim=32, action_horizon=32, max_token_len=200, pi05=True, discrete_state_input=True, pcd=False) (3.36B params) from /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/train/motus_shake_bottle_icon/checkpoints/global_step_400/actor/model_state_dict/full_weights.pt precision=bf16 num_steps=5 action_horizon=32 action_chunk=20"
+      ],
+      "native_action_limit": 700,
+      "training_collections": 400,
+      "attempts_per_collection": 8,
+      "critic_updates": 7520,
+      "actor_updates": 3760,
+      "recipe_sha256": "e17786a24dc8171a86728910eb982e6248ff1f549a46e21af4b2d7bec26d1d18"
+    }
+  ],
+  "failures": []
+}

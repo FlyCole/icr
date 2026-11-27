@@ -1,0 +1,24 @@
+# Ordered first batch. Native RoboTwin limits are read from _eval_step_limit.yml.
+schema_version: 1
+tasks:
+  - move_can_pot
+  - shake_bottle
+  - place_a2b_right
+  - shake_bottle_horizontally
+  - handover_mic
+  - click_alarmclock
+  - open_microwave
+  - dump_bin_bigbin
+  - turn_switch
+  - scan_object
+methods: [motus, simulator, icon, robometer]
+iterations: 400
+attempts_per_iteration: 8
+critic_updates: 20
+actor_updates: 10
+replay_readiness: 25
+action_chunk: 20
+noise_shape: [20, 32]
+pbrs_beta: 0.3
+action_limit: native
+final_evaluation_episodes: 150

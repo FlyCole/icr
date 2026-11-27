@@ -1,0 +1,99 @@
+{
+  "passed": true,
+  "task": "move_can_pot",
+  "method": "simulator",
+  "stage": "smoke",
+  "config_sha256": "f7298063fc58aa3016a566cbf27fe69d910c1a61d0b9d8db9cd14015d7096bbf",
+  "rendering": {
+    "passed": true,
+    "receipts": [
+      "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/smoke/render_receipts/env_rank_0_pid_3368442.json",
+      "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/smoke/render_receipts/env_rank_1_pid_3368444.json"
+    ],
+    "ranks": {
+      "0": {
+        "status": "passed",
+        "time": 1795580198.8181763,
+        "pid": 3368442,
+        "worker_rank": 0,
+        "num_envs": 4,
+        "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+        "render_pci_expected": "0000:d1:00.0",
+        "render_pci_actual": [
+          "0000:d1:00.0",
+          "0000:d1:00.0",
+          "0000:d1:00.0",
+          "0000:d1:00.0"
+        ],
+        "reset_count": 2,
+        "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "vector_class_module": "robotwin.envs.vector_env",
+        "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "single_thread_render": false
+      },
+      "1": {
+        "status": "passed",
+        "time": 1795580198.8417425,
+        "pid": 3368444,
+        "worker_rank": 1,
+        "num_envs": 4,
+        "cuda_uuid": "f5035f33-f603-d958-fa8f-cd19104074a6",
+        "render_pci_expected": "0000:f1:00.0",
+        "render_pci_actual": [
+          "0000:f1:00.0",
+          "0000:f1:00.0",
+          "0000:f1:00.0",
+          "0000:f1:00.0"
+        ],
+        "reset_count": 2,
+        "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "vector_class_module": "robotwin.envs.vector_env",
+        "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "single_thread_render": false
+      }
+    },
+    "total_environments": 8,
+    "official_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+    "physical_gpus_verified": true
+  },
+  "exit_code": 0,
+  "wall_seconds": 242.83620018465444,
+  "pid": 3364876,
+  "argv": [
+    "/home/yifei/icr/rlinf/bin/python",
+    "-u",
+    "/home/yifei/icr/third_party/rlinf/examples/embodiment/train_embodied_agent.py",
+    "--config-path",
+    "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/move_can_pot",
+    "--config-name",
+    "simulator_smoke_env8",
+    "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/smoke",
+    "hydra.output_subdir=null"
+  ],
+  "checkpoint_validation": {
+    "passed": true,
+    "checkpoint": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/smoke/motus_move_can_pot_simulator/checkpoints/global_step_2",
+    "critic_updates_per_rank": 40,
+    "actor_updates_per_rank": 20,
+    "controller_replicas_identical": true,
+    "replay_saved": false,
+    "training_resume_supported": false,
+    "full_weights_identity": {
+      "size": 13437189066,
+      "mtime_ns": 1795580272078757676,
+      "inode": 201595808
+    }
+  },
+  "episode_attempts": 16,
+  "replay_mapping": {
+    "passed": true,
+    "canonical_directory": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/smoke/.replay_mmap",
+    "file_count": 28,
+    "logical_bytes": 114083430400,
+    "allocated_bytes": 446853120,
+    "worker_log_directory_matched": true
+  },
+  "disposable_checkpoint_removed": true
+}

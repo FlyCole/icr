@@ -368,7 +368,7 @@ index 7240c2a9bfe0fbb583c3d0c379aee33043b45710..d9fbd04790b778ae5326663f33f96d79
              self._flat_trajectory_cache.clear()
              if self._trajectory_id_list:
 diff --git a/rlinf/envs/sim/robotwin/robotwin_env.py b/rlinf/envs/sim/robotwin/robotwin_env.py
-index 66d88810c87d71ba5e9d2911980f1c54d3e3d904..6d694494aa3e8dbb70887e2bebbad7ccf01c01bc 100644
+index 66d88810c87d71ba5e9d2911980f1c54d3e3d904..686a7537af902ac63f7050495034f55f1ca2fcb2 100644
 --- a/rlinf/envs/sim/robotwin/robotwin_env.py
 +++ b/rlinf/envs/sim/robotwin/robotwin_env.py
 @@ -15,6 +15,7 @@
@@ -384,9 +384,9 @@ index 66d88810c87d71ba5e9d2911980f1c54d3e3d904..6d694494aa3e8dbb70887e2bebbad7cc
  
          self.cfg = cfg
 +        self.context_match_mode = str(cfg.get("context_match_mode", "fixed"))
-+        if self.context_match_mode not in {"fixed", "object"}:
++        if self.context_match_mode not in {"fixed", "object", "arm"}:
 +            raise ValueError(
-+                "RoboTwin context_match_mode must be 'fixed' or 'object'; "
++                "RoboTwin context_match_mode must be 'fixed', 'object' or 'arm'; "
 +                f"found {self.context_match_mode!r}"
 +            )
          self.record_metrics = record_metrics
@@ -424,22 +424,32 @@ index 66d88810c87d71ba5e9d2911980f1c54d3e3d904..6d694494aa3e8dbb70887e2bebbad7cc
                  wrist_images.append(
                      self.center_and_crop(
                          obs["right_wrist_image"], center_crop=self.center_crop
-@@ -211,6 +229,28 @@ class RoboTwinEnv(gym.Env):
+@@ -211,6 +229,38 @@ class RoboTwinEnv(gym.Env):
              "states": batch_states,
              "task_descriptions": batch_instructions,
          }
-+        if self.context_match_mode == "object":
++        if self.context_match_mode in {"object", "arm"}:
 +            if len(raw_obs) != self.num_envs or len(self.venv.envs) != self.num_envs:
 +                raise ValueError(
-+                    "Object context matching requires one live task per observation"
++                    "Context matching requires one live task per observation"
 +                )
 +            object_keys = []
 +            for sub_env in self.venv.envs:
 +                get_info = getattr(sub_env.task, "get_info", None)
 +                task_info = get_info() if callable(get_info) else None
-+                object_key = (
-+                    task_info.get("{A}") if isinstance(task_info, dict) else None
-+                )
++                native_key = "{a}" if self.context_match_mode == "arm" else "{A}"
++                object_key = task_info.get(native_key) if isinstance(task_info, dict) else None
++                if self.context_match_mode == "arm":
++                    # move_can_pot assigns its native arm_tag once when loading
++                    # the can's initial scene. Never infer it from a later can
++                    # pose or from image coordinates as the object moves.
++                    if not isinstance(object_key, str) or object_key not in {"left", "right"}:
++                        raise ValueError(
++                            "Arm context matching requires native get_info()['{a}'] "
++                            f"to be 'left' or 'right'; found {object_key!r}"
++                        )
++                    object_keys.append(object_key)
++                    continue
 +                if (
 +                    not isinstance(object_key, str)
 +                    or re.fullmatch(r"[A-Za-z0-9_-]+/base[0-9]+", object_key) is None
@@ -1342,12 +1352,81 @@ index 49b2cbc2ce71f94a3c7067ca06cd1ed1c401878c..511b99cf492ef442d2a4abf433f265b0
          env_metrics = {f"env/{k}": v for k, v in env_metrics.items()}
          ranked_env_results = [
              {"rank": rank, "env": rank_metrics}
+diff --git a/rlinf/utils/dsrl_bootstrap.py b/rlinf/utils/dsrl_bootstrap.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..119bd1d92e397de8c3b0fa48478dd19fe9738b90
+--- /dev/null
++++ b/rlinf/utils/dsrl_bootstrap.py
+@@ -0,0 +1,63 @@
++# Copyright 2026 The RLinf Authors.
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     https://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++
++"""The SAC discount and bootstrap decision shared with reward shaping."""
++
++import math
++from numbers import Integral
++
++import torch
++
++
++def dsrl_bootstrap_terms(
++    terminations: torch.Tensor,
++    *,
++    gamma: float,
++    num_action_chunks: int,
++    bootstrap_type: str = "standard",
++) -> tuple[float, torch.Tensor]:
++    """Return SAC's discount and a boolean bootstrap mask with shape [B, 1].
++
++    Standard SAC masks true terminations, including success, but bootstraps
++    time-limit truncations. Callers therefore pass ``terminations``, not dones.
++    ``always`` also bootstraps terminations. The discount uses the configured
++    action horizon even for a partially executed terminal chunk, preserving
++    RLInf's existing critic convention rather than changing old experiments.
++    Non-DSRL SAC uses ``num_action_chunks=1``.
++    """
++    if not isinstance(terminations, torch.Tensor):
++        raise TypeError("terminations must be a tensor with shape [batch, actions]")
++    if terminations.ndim != 2 or terminations.shape[-1] == 0:
++        raise ValueError("terminations must have shape [batch, actions]")
++    if (
++        not isinstance(num_action_chunks, Integral)
++        or isinstance(num_action_chunks, bool)
++        or num_action_chunks < 1
++    ):
++        raise ValueError("num_action_chunks must be a positive integer")
++    if (
++        isinstance(gamma, bool)
++        or not math.isfinite(float(gamma))
++        or not 0 <= float(gamma) <= 1
++    ):
++        raise ValueError("gamma must be finite and between zero and one")
++    if bootstrap_type == "standard":
++        mask = ~terminations.any(dim=-1, keepdim=True)
++    elif bootstrap_type == "always":
++        mask = torch.ones(
++            (terminations.shape[0], 1), dtype=torch.bool, device=terminations.device
++        )
++    else:
++        raise NotImplementedError(f"bootstrap_type={bootstrap_type!r} is not supported!")
++    return float(gamma) ** int(num_action_chunks), mask
 diff --git a/rlinf/utils/env_helpers/reward_context.py b/rlinf/utils/env_helpers/reward_context.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..c176c98df84c9cfe5b437ee126ed4086e7cc751d
+index 0000000000000000000000000000000000000000..7309603686472bd9b8fbbe2e09ccb3ab5bb6efb3
 --- /dev/null
 +++ b/rlinf/utils/env_helpers/reward_context.py
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,187 @@
 +# Copyright 2026 The RLinf Authors.
 +#
 +# Licensed under the Apache License, Version 2.0 (the "License");
@@ -1379,6 +1458,11 @@ index 0000000000000000000000000000000000000000..c176c98df84c9cfe5b437ee126ed4086
 +    dones: Any = None,
 +    env_infos: dict[str, Any] | None = None,
 +    image_key: str = "main_images",
++    native_rewards: Any = None,
++    terminations: Any = None,
++    gamma: float | None = None,
++    num_action_chunks: int | None = None,
++    bootstrap_type: str | None = None,
 +) -> dict[str, torch.Tensor]:
 +    """Snapshot post-action images and native outcomes for a causal reward prefix.
 +
@@ -1463,6 +1547,30 @@ index 0000000000000000000000000000000000000000..c176c98df84c9cfe5b437ee126ed4086
 +        success[env_index] = value[0 if value.numel() == 1 else env_index]
 +    if all_success_known:
 +        metadata["reward_simulator_success"] = success
++    if bootstrap_type is not None:
++        # Opt-in PBRS only. The critic and reward must use one definition of
++        # discount/mask; truncations intentionally do not suppress bootstrapping.
++        from rlinf.utils.dsrl_bootstrap import dsrl_bootstrap_terms
++
++        if any(value is None for value in (native_rewards, terminations, gamma, num_action_chunks)):
++            raise ValueError("PBRS requires native_rewards, terminations, gamma and num_action_chunks")
++        native = torch.as_tensor(native_rewards).detach().cpu()
++        terminal = torch.as_tensor(terminations).detach().cpu()
++        if native.shape != (batch_size, num_action_chunks) or not torch.isfinite(native).all():
++            raise ValueError("PBRS native_rewards must be finite [batch,chunk_size]")
++        if terminal.shape != native.shape:
++            raise ValueError("PBRS terminations must match native_rewards")
++        discount, bootstrap_mask = dsrl_bootstrap_terms(
++            terminal, gamma=gamma, num_action_chunks=num_action_chunks,
++            bootstrap_type=bootstrap_type,
++        )
++        # RoboTwin puts its one native chunk reward in the final storage slot,
++        # even for an early terminal. Do not mask that slot by frame validity.
++        metadata.update(
++            reward_native_reward=native.float().sum(dim=-1),
++            reward_discount=torch.full((batch_size,), discount, dtype=torch.float64),
++            reward_bootstrap_mask=bootstrap_mask.reshape(batch_size),
++        )
 +    return metadata
 +
 +
@@ -1674,7 +1782,7 @@ index b84cf99576899877a71fb5478dbd07b336120adc..8309f9fa1bc609fc85ea901d235ae3e1
      # Count trajectories from each process
      trajectory_counts = []
 diff --git a/rlinf/workers/actor/fsdp_sac_policy_worker.py b/rlinf/workers/actor/fsdp_sac_policy_worker.py
-index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f2d26aa5b 100644
+index 0440933ee92a04d664f6e70a98963cc4f6d82319..4645418e29428ac8f8a716a54dde624eea27e7b7 100644
 --- a/rlinf/workers/actor/fsdp_sac_policy_worker.py
 +++ b/rlinf/workers/actor/fsdp_sac_policy_worker.py
 @@ -20,6 +20,10 @@ import numpy as np
@@ -1688,7 +1796,15 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
  from torch.utils.data import DataLoader
  
  from rlinf.config import SupportedModel
-@@ -43,7 +47,12 @@ from rlinf.utils.nested_dict_process import (
+@@ -35,6 +39,7 @@ from rlinf.models.embodiment.modules.entropy_tunning import EntropyTemperature
+ from rlinf.scheduler import Worker
+ from rlinf.utils import drq
+ from rlinf.utils.distributed import all_reduce_dict
++from rlinf.utils.dsrl_bootstrap import dsrl_bootstrap_terms
+ from rlinf.utils.metric_utils import (
+     append_to_dict,
+     compute_split_num,
+@@ -43,7 +48,12 @@ from rlinf.utils.nested_dict_process import (
      put_tensor_device,
      split_dict_to_chunk,
  )
@@ -1702,7 +1818,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
  from rlinf.workers.actor.embodied_fsdp_actor_worker import EmbodiedFSDPActor
  
  
-@@ -55,6 +64,38 @@ def _openpi_is_dsrl(cfg: DictConfig) -> bool:
+@@ -55,6 +65,38 @@ def _openpi_is_dsrl(cfg: DictConfig) -> bool:
      return str(openpi_cfg.get("task", "")).lower() == "dsrl"
  
  
@@ -1741,7 +1857,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
  class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
      def __init__(self, cfg: DictConfig):
          super().__init__(cfg)
-@@ -66,6 +107,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -66,6 +108,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
          self.demo_buffer = None
          self.alpha_optimizer = None
          self.update_step = 0
@@ -1749,7 +1865,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
          self.enable_drq = bool(getattr(self.cfg.actor, "enable_drq", False))
  
      def init_worker(self):
-@@ -119,6 +161,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -119,6 +162,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
  
          self.use_dsrl = _openpi_is_dsrl(self.cfg)
          use_dsrl = self.use_dsrl
@@ -1757,7 +1873,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
          if use_dsrl:
              # DSRL: separate actor/critic encoders into different optimizer groups
              param_filters = {
-@@ -150,7 +193,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -150,7 +194,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
          if alpha_type != "fixed_alpha":
              self.target_entropy = self.cfg.algorithm.entropy_tuning.get(
                  "target_entropy",
@@ -1766,7 +1882,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
              )
  
              self.alpha_optimizer = torch.optim.Adam(
-@@ -176,8 +219,84 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -176,8 +220,84 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
                  self.alpha_optimizer, self.cfg.algorithm.entropy_tuning.optim
              )
  
@@ -1851,7 +1967,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
          # Initialize replay buffer
          seed = self.cfg.actor.get("seed", 1234)
          auto_save_path = self.cfg.algorithm.replay_buffer.get("auto_save_path", None)
-@@ -197,6 +316,8 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -197,6 +317,8 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
              trajectory_format=self.cfg.algorithm.replay_buffer.get(
                  "trajectory_format", "pt"
              ),
@@ -1860,7 +1976,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
          )
  
          min_demo_buffer_size = 0
-@@ -258,7 +379,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -258,7 +380,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
          )
  
      def _init_target_shadow(self):
@@ -1869,7 +1985,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
  
          bfloat16 has only 7 mantissa bits (ULP ~0.002 at magnitude 0.3).
          With tau=0.005, per-step EMA delta can be smaller than ULP/2, so
-@@ -266,9 +387,13 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -266,9 +388,13 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
          keeps the accumulated EMA state in float32 (ULP ~3.6e-8) across
          steps, preventing precision loss.
          """
@@ -1884,7 +2000,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
  
      def soft_update_target_model(self, tau: Optional[float] = None):
          """Soft update target model parameters.
-@@ -307,6 +432,8 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -307,6 +433,8 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
                      self.target_model.named_parameters(),
                  ):
                      assert name1 == name2
@@ -1893,19 +2009,51 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
                      if "q_head" not in name1 and self.target_update_type != "all":
                          shadow = self._target_shadow_f32[name1]
                          shadow.copy_(online_param.data.float())
-@@ -360,7 +487,10 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -359,14 +487,22 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+         use_dsrl = _openpi_is_dsrl(self.cfg)
          if use_dsrl:
              num_action_chunks = self.cfg.actor.model.get("num_action_chunks", 1)
-             discount = self.cfg.algorithm.gamma**num_action_chunks
+-            discount = self.cfg.algorithm.gamma**num_action_chunks
 -            rewards_for_bootstrap = batch["rewards"][:, 0:1].to(self.torch_dtype)
 +            rewards_for_bootstrap = aggregate_dsrl_rewards(
 +                batch["rewards"],
 +                self.cfg.algorithm.get("sac_reward_aggregation", "first"),
 +            ).to(self.torch_dtype)
          else:
-             discount = self.cfg.algorithm.gamma
+-            discount = self.cfg.algorithm.gamma
++            num_action_chunks = 1
              rewards_for_bootstrap = (
-@@ -532,6 +662,17 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+                 batch["rewards"].sum(dim=-1, keepdim=True).to(self.torch_dtype)
+             )
+         terminations = batch["terminations"].to(self.torch_dtype)
++        discount, bootstrap_mask = dsrl_bootstrap_terms(
++            terminations,
++            gamma=self.cfg.algorithm.gamma,
++            num_action_chunks=num_action_chunks,
++            bootstrap_type=bootstrap_type,
++        )
+ 
+         curr_obs = batch["curr_obs"]
+         next_obs = batch["next_obs"]
+@@ -429,7 +565,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+                 elif bootstrap_type == "standard":
+                     target_q_values = (
+                         rewards_for_bootstrap
+-                        + (~(terminations.any(dim=-1, keepdim=True)))
++                        + bootstrap_mask
+                         * discount
+                         * qf_next_target
+                     )  # [bsz, 1]
+@@ -467,7 +603,7 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+             elif bootstrap_type == "standard":
+                 target_q_values = (
+                     rewards_for_bootstrap
+-                    + (~(terminations.any(dim=-1, keepdim=True))) * discount * qf_next
++                    + bootstrap_mask * discount * qf_next
+                 )  # [bsz, 1]
+             else:
+                 raise NotImplementedError(f"{bootstrap_type=} is not supported!")
+@@ -532,6 +668,17 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
          actor_loss = ((self.entropy_temp.alpha * log_pi) - qf_pi).mean()
  
          entropy = -log_pi.mean()
@@ -1923,7 +2071,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
          return actor_loss, entropy, metrics
  
      @Worker.timer("forward_alpha")
-@@ -578,6 +719,9 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -578,6 +725,9 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
                  drq.apply_drq(batch["next_obs"], pad=4)
              train_micro_batch_list[i] = batch
  
@@ -1933,7 +2081,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
          self.qf_optimizer.zero_grad()
          gbs_critic_loss = []
          all_critic_metrics = {}
-@@ -606,6 +750,8 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -606,6 +756,8 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
  
          if self.update_step % self.critic_actor_ratio == 0 and train_actor:
              self.optimizer.zero_grad()
@@ -1942,7 +2090,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
              gbs_actor_loss = []
              gbs_entropy = []
              all_actor_metrics = {}
-@@ -620,6 +766,9 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -620,6 +772,9 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
                  f"actor/{key}": np.mean(value)
                  for key, value in all_actor_metrics.items()
              }
@@ -1952,7 +2100,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
              actor_grad_norm = self.model.clip_grad_norm_(
                  max_norm=self.cfg.actor.optim.clip_grad
              )
-@@ -710,17 +859,27 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -710,17 +865,27 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
      @Worker.timer("run_training")
      def run_training(self):
          """SAC training using replay buffer"""
@@ -1990,7 +2138,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
  
          # Delay actor training until buffer has enough samples
          train_actor_steps = self.cfg.algorithm.get("train_actor_steps", 0)
-@@ -763,23 +922,61 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -763,23 +928,61 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
          return {}
  
      def save_checkpoint(self, save_base_path, step):
@@ -2068,7 +2216,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
  
          # Save sac components
          # save alpha
-@@ -793,36 +990,208 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -793,36 +996,221 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
                  save_full_model_weights=False,
              )
  
@@ -2081,7 +2229,8 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
          )
 -        os.makedirs(target_model_save_path, exist_ok=True)
 -        target_model_state_dict = self._strategy.get_model_state_dict(
-+        self.replay_buffer.save_checkpoint(buffer_save_path)
++        if self.cfg.actor.get("save_replay_buffer", True):
++            self.replay_buffer.save_checkpoint(buffer_save_path)
 +        self._save_sac_training_state(save_base_path)
 +
 +    def _validate_dsrl_compact_checkpoint(self) -> None:
@@ -2193,6 +2342,8 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
 +    def _save_sac_training_state(self, save_base_path: str) -> None:
 +        """Save update scheduling and the unrounded target EMA on each rank."""
 +        state = {"update_step": self.update_step}
++        if not self.cfg.actor.get("save_replay_buffer", True):
++            state["replay_buffer_saved"] = False
 +        if self.use_dsrl:
 +            state["target_shadow_f32"] = {
 +                name: shadow.detach().cpu()
@@ -2202,8 +2353,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
 +        os.makedirs(state_dir, exist_ok=True)
 +        torch.save(
 +            state, os.path.join(state_dir, f"training_state_rank_{self._rank}.pt")
-         )
--        self.replay_buffer.save_checkpoint(buffer_save_path)
++        )
 +
 +    def _load_sac_training_state(self, load_base_path: str) -> None:
 +        """Restore local EMA shards after loading the target model weights."""
@@ -2211,7 +2361,8 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
 +            load_base_path,
 +            "sac_components",
 +            f"training_state_rank_{self._rank}.pt",
-+        )
+         )
+-        self.replay_buffer.save_checkpoint(buffer_save_path)
 +        if not os.path.isfile(state_path):
 +            self.update_step = 0
 +            if self.use_dsrl:
@@ -2266,6 +2417,16 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
 +        )
 +
 +    def _load_checkpoint_on_device(self, load_base_path):
++        state_path = os.path.join(
++            load_base_path, "sac_components", f"training_state_rank_{self._rank}.pt"
++        )
++        if os.path.isfile(state_path):
++            saved_state = torch.load(state_path, map_location="cpu", weights_only=True)
++            if saved_state.get("replay_buffer_saved", True) is False:
++                raise ValueError(
++                    "This checkpoint omitted its replay buffer and supports evaluation "
++                    "only; start a fresh training run instead of resuming it."
++                )
 +        compact_path = os.path.join(
 +            load_base_path, "dsrl_checkpoint", f"checkpoint_rank_{self._rank}.pt"
          )
@@ -2297,7 +2458,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
  
          # load alpha
          if self.alpha_optimizer is not None:
-@@ -834,22 +1203,9 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
+@@ -834,22 +1222,9 @@ class EmbodiedSACFSDPPolicy(EmbodiedFSDPActor):
                  load_path=alpha_load_path,
              )
  
@@ -2322,7 +2483,7 @@ index 0440933ee92a04d664f6e70a98963cc4f6d82319..49cdad11cb812ce7ff94c1132ece5a0f
          self.replay_buffer.load_checkpoint(buffer_load_path)
 +        self._load_sac_training_state(load_base_path)
 diff --git a/rlinf/workers/env/env_worker.py b/rlinf/workers/env/env_worker.py
-index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e9a22482c 100644
+index 2723eeddd085895c6ee0231e4c307fd958457f03..1457444b20231500617d4ba1803ff0426927527e 100644
 --- a/rlinf/workers/env/env_worker.py
 +++ b/rlinf/workers/env/env_worker.py
 @@ -34,6 +34,14 @@ from rlinf.envs.utils import get_env_attr
@@ -2396,7 +2557,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
  
      def __init__(self, cfg: DictConfig):
          Worker.__init__(self)
-@@ -107,6 +157,9 @@ class EnvWorker(Worker):
+@@ -107,10 +157,25 @@ class EnvWorker(Worker):
          self.use_external_reward_model = (
              self.use_reward_model and not self.use_realworld_reward
          )
@@ -2406,7 +2567,23 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
          self.env_infos_reward_keys = ("success", "episode", "final_info")
          if self.use_external_reward_model:
              self.reward_weight = self.cfg.reward.get("reward_weight", 1.0)
-@@ -241,6 +294,15 @@ class EnvWorker(Worker):
+             self.env_reward_weight = self.cfg.reward.get("env_reward_weight", 0.0)
++            if self.cfg.reward.model.get("reward_mode") == "progress_pbrs":
++                if (
++                    not self.include_reward_episode_context
++                    or self.reward_mode != "per_step"
++                    or self.reward_weight != 1.0
++                    or self.env_reward_weight != 0.0
++                    or self.cfg.algorithm.get("sac_reward_aggregation", "first") != "sum"
++                ):
++                    raise ValueError(
++                        "progress_pbrs requires episode context, per_step reward routing, "
++                        "reward_weight=1, env_reward_weight=0 and SAC sum aggregation"
++                    )
+ 
+         # Env configurations
+         self.only_eval = getattr(self.cfg.runner, "only_eval", False)
+@@ -241,6 +306,15 @@ class EnvWorker(Worker):
                  ), "eval envs must have an offload method to enable offload!"
  
          if self.enable_train:
@@ -2422,7 +2599,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
              if self.reward_mode == "history_buffer":
                  self.train_history_managers = [
                      HistoryManager(self.cfg.reward, self.train_num_envs_per_stage)
-@@ -329,6 +391,18 @@ class EnvWorker(Worker):
+@@ -329,6 +403,18 @@ class EnvWorker(Worker):
          env_list = []
  
          for stage_id in range(self.stage_num):
@@ -2441,7 +2618,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
              env = env_cls(
                  cfg=env_cfg,
                  num_envs=num_envs_per_stage,
-@@ -342,7 +416,24 @@ class EnvWorker(Worker):
+@@ -342,7 +428,24 @@ class EnvWorker(Worker):
              ):
                  env = InsertDelay(env, self.cfg.env.delay_sampler)
              if env_cfg.video_cfg.save_video:
@@ -2467,7 +2644,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
              if env_cfg.get("data_collection", None) and getattr(
                  env_cfg.data_collection, "enabled", False
              ):
-@@ -434,10 +525,11 @@ class EnvWorker(Worker):
+@@ -434,10 +537,11 @@ class EnvWorker(Worker):
              infos = infos_list[-1] if infos_list else None
          infos = infos or {}
          valid_action_mask = None
@@ -2483,7 +2660,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
          chunk_dones = torch.logical_or(chunk_terminations, chunk_truncations)
          final_obs = (
              self._build_chunk_final_obs(obs_list, infos_list)
-@@ -614,10 +706,31 @@ class EnvWorker(Worker):
+@@ -614,10 +718,31 @@ class EnvWorker(Worker):
  
              for key, value in merged_final_obs.items():
                  if key not in final_obs:
@@ -2516,7 +2693,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
                      final_value, torch.Tensor
                  ):
                      dst_mask = torch.as_tensor(done_mask, device=value.device)
-@@ -666,6 +779,7 @@ class EnvWorker(Worker):
+@@ -666,6 +791,7 @@ class EnvWorker(Worker):
          recv_channel: Channel,
          stage_id: int | None = None,
          last_run: bool = False,
@@ -2524,7 +2701,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
      ):
          if self.reward_mode in {"per_step", "history_buffer"}:
              observations = (
-@@ -678,6 +792,8 @@ class EnvWorker(Worker):
+@@ -678,6 +804,8 @@ class EnvWorker(Worker):
          else:
              return None
          reward_input = dict(observations)
@@ -2533,7 +2710,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
          if env_output.env_infos is not None:
              reward_input["env_infos"] = self._select_reward_env_infos(
                  env_output.env_infos
-@@ -685,7 +801,7 @@ class EnvWorker(Worker):
+@@ -685,7 +813,7 @@ class EnvWorker(Worker):
  
          dones = env_output.dones
          if dones is not None and getattr(dones, "ndim", 0) > 1:
@@ -2542,7 +2719,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
              reward_input.update({"dones": dones})
  
          if self.reward_mode == "history_buffer":
-@@ -722,6 +838,15 @@ class EnvWorker(Worker):
+@@ -722,6 +850,15 @@ class EnvWorker(Worker):
              batch_size=self.train_batch_size,
              decoupled_mode=self.env_decoupled_mode,
          )
@@ -2558,7 +2735,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
          if self.reward_mode != "terminal" or reward_output is None:
              return reward_output
          return self._scatter_terminal_reward_output(
-@@ -769,6 +894,8 @@ class EnvWorker(Worker):
+@@ -769,6 +906,8 @@ class EnvWorker(Worker):
              for stage_id in range(self.stage_num):
                  self.env_list[stage_id].is_start = True
                  extracted_obs, infos = self.env_list[stage_id].reset()
@@ -2567,7 +2744,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
                  dones = get_zero_dones()
                  terminations = dones.clone()
                  truncations = dones.clone()
-@@ -1108,9 +1235,13 @@ class EnvWorker(Worker):
+@@ -1108,9 +1247,13 @@ class EnvWorker(Worker):
          cooperative_yield: bool,
      ) -> dict[str, torch.Tensor]:
          env_metrics = defaultdict(list)
@@ -2581,7 +2758,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
              if epoch == 0 and self._prefetched_train_bootstrap is not None:
                  env_outputs = self._prefetched_train_bootstrap
                  self._prefetched_train_bootstrap = None
-@@ -1138,10 +1269,36 @@ class EnvWorker(Worker):
+@@ -1138,10 +1281,46 @@ class EnvWorker(Worker):
                      actions = self._recv_actions(input_channel, stage_id)
                      self.smooth_intervene.remember_actions(stage_id, actions)
  
@@ -2603,6 +2780,15 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
 +                        stage=stage_id,
 +                    )
 +                    if reward_metadata is not None:
++                        pbrs_options = {}
++                        if self.cfg.reward.model.get("reward_mode") == "progress_pbrs":
++                            pbrs_options = dict(
++                                native_rewards=env_output.rewards,
++                                terminations=env_output.terminations,
++                                gamma=self.cfg.algorithm.gamma,
++                                num_action_chunks=self.cfg.actor.model.num_action_chunks,
++                                bootstrap_type=self.cfg.algorithm.get("bootstrap_type", "standard"),
++                            )
 +                        reward_metadata.update(
 +                            build_reward_chunk_metadata(
 +                                chunk_step_data["obs_list"],
@@ -2613,12 +2799,13 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
 +                                image_key=self.cfg.reward.model.get(
 +                                    "image_key", "main_images"
 +                                ),
++                                **pbrs_options,
 +                            )
 +                        )
  
                      # LeRobot stores the observation from before each action.
                      # The env returns the frame after each action, so prepend the
-@@ -1168,16 +1325,30 @@ class EnvWorker(Worker):
+@@ -1168,16 +1347,30 @@ class EnvWorker(Worker):
                              send_channel=reward_channel,
                              recv_channel=input_channel,
                              stage_id=stage_id,
@@ -2650,7 +2837,7 @@ index 2723eeddd085895c6ee0231e4c307fd958457f03..6a296f5d723f44e96ecf2ef786f07a3e
                      env_part = self._publish_step(
                          rollout_channel,
                          env_output,
-@@ -1219,6 +1390,7 @@ class EnvWorker(Worker):
+@@ -1219,6 +1412,7 @@ class EnvWorker(Worker):
  
          for key, value in env_metrics.items():
              env_metrics[key] = torch.cat(value, dim=0).contiguous().cpu()

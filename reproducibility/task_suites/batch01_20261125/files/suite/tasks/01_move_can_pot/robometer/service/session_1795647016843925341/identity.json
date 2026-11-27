@@ -1,0 +1,275 @@
+{
+  "health": {
+    "status": "healthy",
+    "available_gpus": 1,
+    "total_gpus": 1
+  },
+  "model_info": {
+    "model_path": "/home/yifei/icr/checkpoints/Robometer-4B-inference",
+    "num_gpus": 1,
+    "experiment_config": {
+      "mode": "train",
+      "debug": false,
+      "trainer_cls": "rbm_heads",
+      "model": {
+        "base_model_id": "/home/yifei/icr/checkpoints/Qwen3-VL-4B-Instruct",
+        "model_type": "default",
+        "torch_dtype": "bfloat16",
+        "trust_remote_code": true,
+        "train_vision_encoder": false,
+        "train_language_model": true,
+        "train_progress_head": true,
+        "train_preference_head": true,
+        "train_success_head": true,
+        "average_temporal_patches": true,
+        "frame_pooling": "mean",
+        "frame_pooling_attn_temperature": 1.0,
+        "use_per_frame_progress_token": true,
+        "use_multi_image": true,
+        "use_peft": false,
+        "peft_vision_encoder": false,
+        "quantization": false,
+        "use_unsloth": false,
+        "progress_loss_type": "discrete",
+        "progress_discrete_bins": 10,
+        "rewind": null
+      },
+      "peft": {
+        "r": 32,
+        "lora_alpha": 64,
+        "lora_dropout": 0.05,
+        "bias": "none",
+        "target_modules": [
+          "q_proj",
+          "k_proj",
+          "v_proj",
+          "o_proj",
+          "gate_proj",
+          "up_proj",
+          "down_proj"
+        ],
+        "peft_vision_encoder": false
+      },
+      "data": {
+        "train_datasets": [
+          "rbm-1m-id"
+        ],
+        "eval_datasets": [
+          "mw"
+        ],
+        "dataset_type": "strategy_first",
+        "max_frames_after_preprocessing": 64,
+        "max_frames": 8,
+        "min_frames_per_trajectory": 5,
+        "resized_height": null,
+        "resized_width": null,
+        "use_multi_image": true,
+        "traj_same_source_prob": 0.5,
+        "shuffle_progress_frames": false,
+        "use_per_frame_progress_token": true,
+        "sample_type_ratio": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "dataset_preference_ratio": 0.7,
+        "preference_strategy_ratio": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "progress_strategy_ratio": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "data_source_weights": {
+          "metaworld_train": 1.0,
+          "molmoact_dataset_household": 1.0,
+          "molmoact_dataset_tabletop": 1.0,
+          "oxe_droid": 1.0,
+          "roboarena": 1.0
+        },
+        "shuffle": true,
+        "seed": 42,
+        "eval_subset_size": null,
+        "dataloader_pin_memory": true,
+        "dataloader_num_workers": 8,
+        "dataloader_persistent_workers": true,
+        "max_trajectories": -1,
+        "load_embeddings": false,
+        "progress_pred_type": "absolute_wrt_total_frames",
+        "min_success": 0.5,
+        "max_success": 1.0,
+        "dataset_success_cutoff_file": "robometer/data/dataset_success_cutoff.txt",
+        "partial_success_threshold": 0.2,
+        "predict_last_frame_partial_progress": false,
+        "progress_loss_type": "discrete",
+        "progress_discrete_bins": 10
+      },
+      "training": {
+        "num_gpus": 2,
+        "output_dir": "./logs",
+        "exp_name": "ant_rfm_qwen4b_4gpu_bs16_pref_prog_succ_8_frames_all_discrete_10_bins_part2",
+        "max_seq_length": 1024,
+        "beta": 0.1,
+        "resume_from_checkpoint": "/gpfs/home/jessezha/scrubbed_storage/reward_fm/logs/ant_rfm_qwen4b_4gpu_bs16_pref_prog_succ_8_frames_all_discrete_10_bins/ckpt-avg-5metrics=0.6973_step=3000",
+        "load_from_checkpoint": null,
+        "overwrite_output_dir": true,
+        "per_device_train_batch_size": 16,
+        "gradient_accumulation_steps": 1,
+        "learning_rate": 2e-05,
+        "num_train_epochs": -1,
+        "save_strategy": "no",
+        "logging_steps": 1,
+        "bf16": true,
+        "fp16": false,
+        "remove_unused_columns": false,
+        "gradient_checkpointing": true,
+        "ddp_find_unused_parameters": false,
+        "ddp_bucket_cap_mb": 25,
+        "max_steps": 15000,
+        "save_steps": 200,
+        "dataloader_pin_memory": true,
+        "dataloader_num_workers": 8,
+        "dataloader_persistent_workers": true,
+        "evaluation_strategy": "steps",
+        "eval_steps": 250,
+        "run_default_eval": false,
+        "custom_eval_steps": 250,
+        "per_device_eval_batch_size": 16,
+        "do_eval": true,
+        "prediction_loss_only": true,
+        "lr_scheduler_type": "cosine",
+        "warmup_steps": 0,
+        "warmup_ratio": 0.1,
+        "max_grad_norm": 10.0,
+        "weight_decay": 0.01,
+        "vision_encoder_lr": 5e-06,
+        "vision_encoder_num_layers": 3,
+        "predict_pref_progress": true
+      },
+      "loss": {
+        "success_positive_weight": 1.0,
+        "predict_last_frame_progress": false,
+        "progress_loss_type": "discrete",
+        "progress_discrete_bins": 10
+      },
+      "logging": {
+        "save_model": true,
+        "save_processor": true,
+        "log_to": [
+          "wandb"
+        ],
+        "wandb_project": "robometer",
+        "wandb_entity": "clvr",
+        "wandb_notes": "all run with prog_token per frame, qwen 4b, discrete progress, 10 bins",
+        "wandb_mode": null,
+        "log_level": "debug",
+        "save_best": {
+          "metric_names": [
+            "eval_p_rank/kendall_last_utd_so101_clean_top",
+            "eval_p_rank/kendall_last_usc_xarm",
+            "eval_p_rank/kendall_last_usc_franka",
+            "eval_p_rank/kendall_last_rfm_new_mit_franka_nowrist",
+            "eval_p_rank/kendall_last_usc_trossen"
+          ],
+          "greater_is_better": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "keep_top_k": 5,
+          "save_every": 250,
+          "upload_to_hub": false,
+          "hub_save_every": 1000,
+          "hub_token": null,
+          "hub_private": false
+        }
+      },
+      "custom_eval": {
+        "eval_types": [
+          "reward_alignment",
+          "policy_ranking"
+        ],
+        "policy_ranking": [
+          "rbm-1m-ood"
+        ],
+        "confusion_matrix": [
+          "mw"
+        ],
+        "reward_alignment": [
+          "rbm-1m-id",
+          "rbm-1m-ood"
+        ],
+        "quality_preference": [
+          "mw"
+        ],
+        "comparisons_per_task": 5,
+        "max_comparisons": null,
+        "num_examples_per_quality_pr": 5,
+        "num_partial_successes": 5,
+        "confusion_matrix_n_trajectories_per_source": null,
+        "policy_ranking_max_tasks": 100,
+        "custom_eval_random_seed": 42,
+        "reward_alignment_max_trajectories": 10,
+        "use_frame_steps": true,
+        "subsample_n_frames": null,
+        "pad_frames": true
+      }
+    },
+    "model_architecture": {
+      "model_class": "RBM",
+      "model_module": "robometer.models.rbm",
+      "total_parameters": 4447004940,
+      "trainable_parameters": 4031657228,
+      "frozen_parameters": 415347712,
+      "trainable_percentage": 90.66005732838246,
+      "architecture_summary": [
+        {
+          "name": "progress_head",
+          "type": "Sequential",
+          "parameters": 3293450
+        },
+        {
+          "name": "preference_head",
+          "type": "Sequential",
+          "parameters": 3281921
+        },
+        {
+          "name": "success_head",
+          "type": "Sequential",
+          "parameters": 3281921
+        },
+        {
+          "name": "model",
+          "type": "Qwen3VLModel",
+          "parameters": 4437145088
+        },
+        {
+          "name": "frame_pool_attn",
+          "type": "Linear",
+          "parameters": 2560
+        }
+      ]
+    }
+  },
+  "fingerprint": {
+    "pid": 2903181,
+    "created_at_utc": "2026-11-25T22:50:19.580510+00:00",
+    "module_file": "/home/yifei/icr/third_party/robometer/robometer/models/utils.py",
+    "source_sha256": "f8622bef9e2e61eb7f92969244b2af378dd2f19db261ed96b251c98444d0d694",
+    "signature": "(bin_logits: torch.Tensor | numpy.ndarray, *, from_logits: bool = True) -> torch.Tensor | numpy.ndarray",
+    "from_logits_default": true,
+    "logits_sum_one_test": true,
+    "functional_test": {
+      "input_logits_sum": 1.0,
+      "expected_progress": 0.5733162611722946,
+      "actual_progress": 0.573316216468811
+    }
+  }
+}

@@ -4,6 +4,10 @@ The code commit is only one part of a reproduction. Model weights, simulator
 assets, the tokenizer, fixed ICON references, and the inference configuration
 must also match. Their revisions and hashes are recorded in
 [`artifacts_manifest.json`](../reproducibility/artifacts_manifest.json).
+The current ten-task batch additionally has a dedicated snapshot under
+[`reproducibility/task_suites/batch01_20261125/`](../reproducibility/task_suites/batch01_20261125/).
+Its seeds, arm-context banks, resolved configurations and completed evidence
+are separate from the historical bootstrap inputs described below.
 
 The supported first-reproduction checkout is **`/home/yifei/icr`**. Public YAMLs
 and some historical launchers contain that path. `scripts/repro_artifacts.py`
@@ -11,9 +15,49 @@ can relocate copied metadata to a different root, but it does not rewrite all
 public YAMLs or claim a fully relocated checkout is ready to launch. See the
 top-level reproduction guide before choosing a different location.
 
-## Inputs stored in Git
+## Current ten-task batch inputs
 
-The six successful reference demonstrations are preserved as five unique,
+Read [the suite protocol](motus_task_suite.md) and
+[the dated experiment log](experiment_log_20261127.md) before launching.
+`reproducibility/task_suites/batch01_20261125/manifest.json` inventories the
+available snapshot. The `reproducibility/task_suites/reproduce.py` helper checks
+and restores the small runtime inputs into a fresh output directory. It does not run CUDA,
+install environments, start reward servers or train a policy.
+
+The snapshot preserves all 220 prepared configurations, the candidate seed
+tables, available frozen held-out tables with their validation receipts,
+available exact ICON context pixels/metadata, the selected-layout evidence,
+and completed result proofs captured while the queue continued running. Four
+context arrays are available for the first two tasks: left/right references
+for `move_can_pot` and `shake_bottle`. Their compressed archives preserve the
+original raw frame bytes. Later-task contexts and validation tables that had
+not yet been collected at the snapshot remain explicitly pending; they are
+not fabricated or inferred from a candidate seed list.
+
+Restoration uses exact pixels, not recollected demonstrations. Source-machine
+status files, locks, source pins and completion proofs remain archival evidence;
+they are not installed as live destination queue state. A new run must produce
+its own smoke, optimizer, renderer and evaluation receipts. Path rebasing is
+limited to the runtime metadata the helper documents, with hashes updated for
+rebased metadata while raw frame hashes stay unchanged.
+
+Use the helper's commands in [motus_task_suite.md](motus_task_suite.md) after
+restoring environments, vendor patches and large inputs. Freeze the source
+layout with `--train-envs 8` when launching this recipe. Do not restore any
+input into an active source-machine run.
+
+The generic large-input bundle below contains pretrained models, simulator
+assets and native runtime dependencies. It does **not** contain current final
+learned policies. To re-evaluate an existing controller, transfer its complete
+`tasks/<index>_<task>/<method>/train/motus_<task>_<method>/checkpoints/global_step_400/`
+directory separately and verify its identity against the source receipt.
+Current suite checkpoints intentionally omit replay and cannot resume training
+exactly. A fresh retraining uses the base Motus checkpoint, not a transferred
+learned checkpoint.
+
+## Historical small inputs stored in Git
+
+The six historical successful reference demonstrations are preserved as five unique,
 deterministic gzip archives totaling **15,082,280 bytes (14.38 MiB)**. Restoring
 them reconstructs the original `.npy` bytes and verifies their SHA-256 hashes;
 it does not recollect new demonstrations. The fixed Motus bottle reference and

@@ -1,20 +1,23 @@
 # Reproduce the experiments on another computer
 
 This is the entry point for a person or Codex setting up a new machine.
-Read `AGENTS.md` first. The backup includes the current source, exact dependency
-inventories, fixed context pixels, saved recipes and a ledger of 31 completed
-150-scene evaluations. Large model weights, simulator assets and learned final
-checkpoints are separate artifacts.
+Read `AGENTS.md`, then [the current ten-task protocol](motus_task_suite.md) and
+[the November 27 experiment log](experiment_log_20261127.md), before launching
+anything. The backup includes source, dependency inventories, exact context
+pixels, historical recipes and the running batch's available frozen inputs and
+completed 150-scene results. Large model weights, simulator assets and learned
+final checkpoints are separate artifacts. The current batch is still running;
+its documentation snapshot is not a claim that all ten tasks completed.
 
 ## What to preserve
 
 | In Git | Restore separately |
 | --- | --- |
-| Parent code, six can-pot configs, all experiment YAMLs and tests | Pretrained policy/reward/Qwen weights at recorded revisions |
+| Parent code, current ten-task batch config, experiment YAMLs and tests | Pretrained policy/reward/Qwen weights at recorded revisions |
 | Four pinned vendor bases plus `vendor_patches/` | Extracted RoboTwin assets from the pinned dataset |
-| Exact compressed fixed demos, including object-bank references | OpenPI tokenizer, isolated NCCL and SAPIEN OIDN libraries |
+| Exact compressed context demos, including current arm banks and historical object banks | OpenPI tokenizer, isolated NCCL and SAPIEN OIDN libraries |
 | Python package snapshots and installed-source overlays | Final learned checkpoint for re-evaluating an existing policy |
-| 31 result records, 54 resolved configs, available launch hashes | Replay/optimizers/RNG if a training-resume experiment is needed |
+| Current suite snapshots plus historical result/config records | Final checkpoints need separate transfer; current suite omits replay |
 
 See [artifact provenance and transfer](artifact_reproduction.md) and
 [environment reconstruction](environment_reproduction.md). Git includes the
@@ -26,8 +29,11 @@ The reference machine has two 96-GB RTX PRO 6000 Blackwell GPUs, Ubuntu 24.04,
 about 503 GiB RAM and a large NVMe drive. The matched learner uses two GPU ranks.
 The lower-memory profile was tested with another GPU job present; changing
 world size, batch size, precision or update count makes a different recipe.
-Keep at least 100 GiB free on the selected output filesystem and 32 GiB free in
-`/dev/shm`; allow more space for several retained trained policies.
+The current ten-task preflight requires approximately **825 GiB initially** on
+the output filesystem for 30 retained inference policies, the largest live
+replay and reserve. Use a large NVMe filesystem, keep at least 100 GiB free
+during execution and 32 GiB free in `/dev/shm`. This budget deliberately omits
+saved replay checkpoints; it does not enable exact mid-training continuation.
 
 ## Restore a checkout and its inputs
 
@@ -124,14 +130,96 @@ env -u LD_PRELOAD -u NCCL_P2P_DISABLE CUDA_VISIBLE_DEVICES=0 \
   --output outputs/reproduction_validation/icon_native.json
 ```
 
-The full queue performs its own real SAC smoke before each method, discards
-that smoke controller/replay, then starts fresh training. `--smoke-only` runs
-only the first selected method's smoke and exits; use a separate fresh output
-directory for the later full queue.
+The ten-task queue performs its own real SAC smoke before each learned method,
+discards that smoke controller/replay, then starts fresh training. The historical
+single-task launcher also supports `--smoke-only`; that option is not a ten-task
+suite argument.
 
-## Run the current matched comparison
+## Reproduce the current ten-task comparison
 
-The current backbone is `motus-robotics/pi0.5_robotwin2`, revision
+The active recipe is `configs/motus_50tasks_batch01.yaml`, launched by
+`scripts/run_motus_task_suite.py`. Each task runs frozen Motus evaluation,
+simulator sparse DSRL train/eval, initial-arm-selected ICON PBRS train/eval,
+then Robometer PBRS train/eval. The native action caps are
+400/700/400/700/600/400/1500/600/400/500 in the configured task order.
+
+Each learned method uses 400 collections × 8 attempts, batch 128, per-rank
+microbatch 64, readiness 25 and 20 critic / 10 actor updates. The final counts
+are 7,520 critic / 3,760 actor updates per rank. The decoder is frozen; noise is
+20 × 32, horizon 32, execution chunk 20 and five flow steps. Learned reward is
+PBRS with beta 0.3 and critic-matched discount/bootstrap masks; sparse DSRL
+uses simulator reward only. ICON references are fixed successful training
+demonstrations selected by the scene's initial manipulation arm. All methods
+refresh language from the accepted reset scene. Each final evaluation uses
+the same 150 held-out scenes, no updates and no reward-model inference.
+
+The source benchmark selected **8 environments × 1 round**: 108.58 seconds per
+timed iteration versus 118.21 seconds for 2 × 4. To repeat this recipe, pass
+**`--train-envs 8` explicitly**. The launcher's default `auto` can choose a
+different layout on another computer, changing stochastic batching and the
+training trajectory. Re-running the benchmark is an optional diagnostic in a
+separate fresh directory, not a reason to silently change the reproduction layout.
+
+Restore the versioned suite seeds and exact context pixels using the dedicated
+suite snapshot procedure in [the artifact guide](artifact_reproduction.md).
+Prepare and check a new output directory before starting the queue; never copy
+old locks, live status files or completed-stage receipts into it. Use the saved
+four method results in [the dated log](experiment_log_20261127.md) as source
+evidence, not pre-existing destination results.
+
+After setup, use this sequence on the destination. Set `new_out` to a fresh
+NVMe directory or an NVMe-backed symlink; the default path below is only an
+example and does not create a large filesystem.
+
+```bash
+cd /home/yifei/icr
+new_out="$PWD/outputs/reproduce_motus_batch01"
+export OPENPI_DATA_HOME="$PWD/data/runtime/openpi"
+
+rlinf/bin/python scripts/run_motus_task_suite.py \
+  --output-root "$new_out" --train-envs 8 --prepare-only
+rlinf/bin/python reproducibility/task_suites/reproduce.py verify
+rlinf/bin/python reproducibility/task_suites/reproduce.py plan \
+  --root "$PWD" --output-root "$new_out"
+rlinf/bin/python reproducibility/task_suites/reproduce.py restore-small \
+  --root "$PWD" --output-root "$new_out" --apply
+rlinf/bin/python scripts/run_motus_task_suite.py \
+  --output-root "$new_out" --train-envs 8 --check-only
+
+nohup rlinf/bin/python -u scripts/run_motus_task_suite.py \
+  --output-root "$new_out" --train-envs 8 \
+  > "$new_out/supervisor.log" 2>&1 < /dev/null &
+```
+
+Preparation generates new runtime paths; restoration supplies available exact
+context pixels and accepted held-out scenes without installing old completion
+receipts as live results. The snapshot is partial because the source queue is
+still running. Later-task preparation remains queued where the snapshot reports
+pending inputs. See [motus_task_suite.md](motus_task_suite.md) for details.
+
+Reward services are owned by the queue on GPU 0 and ports 8002/8000 during their respective training stages.
+Keep these ports free. Each learned method first passes a disposable integration
+check, trains from a new controller/replay, and evaluates its own final checkpoint.
+
+Monitor with polling to avoid the source machine's inotify-limit problem:
+
+```bash
+cat "$new_out/experiment_status.json"
+tail ---disable-inotify --sleep-interval=2 -n 30 -F "$new_out/progress.log" "$new_out/current.log"
+```
+
+Final checkpoints omit replay and support evaluation, not exact mid-training
+resume. After inspecting an interruption, `--resume --restart-incomplete`
+reuses verified completed stages and restarts an unfinished training stage
+fresh. Preserve the same `--train-envs 8` and output recipe. Configuration,
+model, source and context identities are checked before completed work is reused.
+
+## Historical single-stage/lambda comparison
+
+The commands below preserve the earlier single-task recipe. They do not run
+the current ten-task PBRS protocol or its scene-instruction correction.
+
+The backbone is `motus-robotics/pi0.5_robotwin2`, revision
 `effc6e1a99bd4d0edf9447e8ba313def67649cfe`. It predicts 32 actions, executes 20,
 and uses five flow steps. SAC controls independent 20×32 noise, copying the
 first 12 rows to fill the decoder horizon. The frozen decoder is not updated.

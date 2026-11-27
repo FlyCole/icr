@@ -1,0 +1,31 @@
+{
+  "pid": 3183777,
+  "created_at_utc": "2026-11-25T03:35:34.593512+00:00",
+  "argv": [
+    "/home/yifei/icr/rlinf/bin/python",
+    "-u",
+    "/home/yifei/icr/scripts/run_motus_task_suite.py",
+    "--output-root",
+    "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125"
+  ],
+  "output_physical": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125",
+  "ordered_tasks": [
+    "move_can_pot",
+    "shake_bottle",
+    "place_a2b_right",
+    "shake_bottle_horizontally",
+    "handover_mic",
+    "click_alarmclock",
+    "open_microwave",
+    "dump_bin_bigbin",
+    "turn_switch",
+    "scan_object"
+  ],
+  "ordered_methods": [
+    "motus",
+    "simulator",
+    "icon",
+    "robometer"
+  ],
+  "automatic_layout_benchmark": true
+}

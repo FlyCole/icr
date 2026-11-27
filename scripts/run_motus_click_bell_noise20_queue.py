@@ -3,7 +3,8 @@
 Each method completes its own two-collection SAC smoke, fresh400-collection
 training and150-scene native-success evaluation before the next method starts.
 ICON uses one fixed successful training demonstration on port8002.
-Reward is native_success - penalty_weight * (1 - estimated_progress).
+Default reward is native_success - penalty_weight * (1 - estimated_progress).
+Optional progress_pbrs uses critic-matched discounted progress potentials.
 Existing services are left untouched. The optional low-memory profile starts
 its own reward service only while its training method needs it.
 """
@@ -43,6 +44,8 @@ METHODS = ("icon", "robometer")
 SUPPORTED_METHODS = ("simulator", *METHODS)
 OUT = ROOT / "outputs/motus_noise20_click_bell_lambda01"
 PENALTY_WEIGHT = 0.1
+REWARD_MODES = ("single_stage", "progress_pbrs")
+PBRS_BETA = 0.3
 TASK_CAPS = {"click_bell": 400, "adjust_bottle": 200, "move_can_pot": 400}
 
 
@@ -63,10 +66,22 @@ def penalty_tag(penalty_weight=PENALTY_WEIGHT):
     return text.replace(".", "" if text.startswith("0.") else "p")
 
 
-def default_output(task=TASK, penalty_weight=PENALTY_WEIGHT, *, low_gpu_memory=False):
+def validate_reward_mode(reward_mode, *, task=TASK, methods=METHODS):
+    if reward_mode not in REWARD_MODES:
+        raise ValueError(f"Unsupported queue reward mode: {reward_mode}")
+    if reward_mode == "progress_pbrs" and (task != "move_can_pot" or "simulator" in methods):
+        raise ValueError("progress_pbrs configs require move_can_pot and ICON/Robometer methods")
+    return reward_mode
+
+
+def default_output(task=TASK, penalty_weight=PENALTY_WEIGHT, *, low_gpu_memory=False,
+                   reward_mode="single_stage", pbrs_beta=PBRS_BETA):
     if task not in TASK_CAPS:
         raise ValueError(f"Unsupported task: {task}")
     suffix = "_lowmem" if low_gpu_memory else ""
+    validate_reward_mode(reward_mode, task=task)
+    if reward_mode == "progress_pbrs":
+        return ROOT / f"outputs/motus_noise20_{task}_progress_pbrs_beta{penalty_tag(pbrs_beta)}{suffix}"
     return ROOT / f"outputs/motus_noise20_{task}_lambda{penalty_tag(penalty_weight)}{suffix}"
 
 
@@ -77,8 +92,13 @@ def experiment(method, *, task=TASK):
     return f"pi05_motus_{task}_dsrl_{method}_noise20"
 
 
-def config_name(method, *, evaluation=False, task=TASK):
+def config_name(method, *, evaluation=False, task=TASK, reward_mode="single_stage"):
     experiment(method, task=task)
+    validate_reward_mode(reward_mode, task=task, methods=(method,))
+    if reward_mode == "progress_pbrs":
+        return f"robotwin_{task}_motus_pi05_dsrl_{method}_noise20_progress_pbrs" + (
+            "_eval" if evaluation else ""
+        )
     suffix = (
         "_lambda01"
         if method != "simulator" and task in {"adjust_bottle", "move_can_pot"}
@@ -117,9 +137,11 @@ def checkpoint_path(
 def stage_overrides(
     method, stage, *, out=None, task=TASK, penalty_weight=PENALTY_WEIGHT,
     low_gpu_memory=False,
+    reward_mode="single_stage", pbrs_beta=PBRS_BETA,
 ):
     if out is None:
-        out = default_output(task, penalty_weight, low_gpu_memory=low_gpu_memory)
+        out = default_output(task, penalty_weight, low_gpu_memory=low_gpu_memory,
+                             reward_mode=reward_mode, pbrs_beta=pbrs_beta)
     values = [
         "runner.logger.log_path="
         + str(
@@ -127,10 +149,13 @@ def stage_overrides(
         )
     ]
     if stage != "eval" and method != "simulator":
-        values.append(
-            "reward.model.progress_penalty_weight="
-            + str(validate_penalty_weight(penalty_weight))
-        )
+        if reward_mode == "progress_pbrs":
+            values.append("reward.model.pbrs_beta=" + str(validate_penalty_weight(pbrs_beta)))
+        else:
+            values.append(
+                "reward.model.progress_penalty_weight="
+                + str(validate_penalty_weight(penalty_weight))
+            )
     if low_gpu_memory and stage != "eval":
         values.append("actor.enable_offload=true")
     if stage == "smoke":
@@ -158,11 +183,13 @@ def stage_overrides(
 def verify_config(
     cfg, method, stage, *, out=None, task=TASK, penalty_weight=PENALTY_WEIGHT,
     low_gpu_memory=False,
+    reward_mode="single_stage", pbrs_beta=PBRS_BETA,
 ):
     """Validate task-specific fields, then reuse the unchanged SAC contract."""
     evaluation = stage == "eval"
     if out is None:
-        out = default_output(task, penalty_weight, low_gpu_memory=low_gpu_memory)
+        out = default_output(task, penalty_weight, low_gpu_memory=low_gpu_memory,
+                             reward_mode=reward_mode, pbrs_beta=pbrs_beta)
     required = {
         "runner.logger.log_path": str(
             stage_path(method, stage, out=out, task=task, penalty_weight=penalty_weight)
@@ -203,15 +230,25 @@ def verify_config(
                 raise RuntimeError(
                     f"{task} rewards require fixed context without an object bank"
                 )
-            required["reward.model.progress_penalty_weight"] = validate_penalty_weight(
-                penalty_weight
-            )
+            required["reward.model.reward_mode"] = reward_mode
+            if reward_mode == "progress_pbrs":
+                required["reward.model.pbrs_beta"] = validate_penalty_weight(pbrs_beta)
+                required["algorithm.bootstrap_type"] = "standard"
+                required["algorithm.sac_reward_aggregation"] = "sum"
+            else:
+                required["reward.model.progress_penalty_weight"] = validate_penalty_weight(
+                    penalty_weight
+                )
     for key, value in required.items():
         if base.saved_value(cfg, key) != value:
             raise RuntimeError(
                 f"{task} config {key}: expected {value!r}, found {base.saved_value(cfg, key)!r}"
             )
     normalized = copy.deepcopy(cfg)
+    # The reused historical guard asserts single_stage; validate the actual
+    # PBRS mode above before normalizing only that field for its SAC checks.
+    if not evaluation and method != "simulator" and reward_mode == "progress_pbrs":
+        normalized["reward"]["model"]["reward_mode"] = "single_stage"
     normalized["runner"]["logger"]["log_path"] = str(
         noise.stage_path(
             method,
@@ -244,23 +281,29 @@ def verify_config(
 def resolved_configs(
     *, out=None, task=TASK, penalty_weight=PENALTY_WEIGHT, methods=METHODS,
     low_gpu_memory=False,
+    reward_mode="single_stage", pbrs_beta=PBRS_BETA,
 ):
     penalty_weight = validate_penalty_weight(penalty_weight)
-    out = default_output(task, penalty_weight, low_gpu_memory=low_gpu_memory) if out is None else out
+    pbrs_beta = validate_penalty_weight(pbrs_beta)
+    validate_reward_mode(reward_mode, task=task, methods=methods)
+    out = default_output(task, penalty_weight, low_gpu_memory=low_gpu_memory,
+                         reward_mode=reward_mode, pbrs_beta=pbrs_beta) if out is None else out
     result = {}
     for method in methods:
         result[method] = {}
         for stage in ("smoke", "train", "eval"):
             cfg = context.compose_config(
-                config_name(method, evaluation=stage == "eval", task=task),
+                config_name(method, evaluation=stage == "eval", task=task, reward_mode=reward_mode),
                 stage_overrides(
                     method, stage, out=out, task=task, penalty_weight=penalty_weight,
                     low_gpu_memory=low_gpu_memory,
+                    reward_mode=reward_mode, pbrs_beta=pbrs_beta,
                 ),
             )
             verify_config(
                 cfg, method, stage, out=out, task=task, penalty_weight=penalty_weight,
                 low_gpu_memory=low_gpu_memory,
+                reward_mode=reward_mode, pbrs_beta=pbrs_beta,
             )
             result[method][stage] = cfg
     return result
@@ -345,7 +388,10 @@ def verify_checkpoint(
     }
 
 
-def reward_trace_proof(directory, *, penalty_weight=PENALTY_WEIGHT):
+def reward_trace_proof(directory, *, penalty_weight=PENALTY_WEIGHT,
+                       reward_mode="single_stage", pbrs_beta=PBRS_BETA):
+    if reward_mode == "progress_pbrs":
+        return pbrs_trace_proof(directory, beta=pbrs_beta)
     penalty_weight = validate_penalty_weight(penalty_weight)
     valid = 0
     files = list((directory / "video/train").glob("seed_*/*.json"))
@@ -388,14 +434,82 @@ def reward_trace_proof(directory, *, penalty_weight=PENALTY_WEIGHT):
     }
 
 
+def pbrs_trace_proof(directory, *, beta=PBRS_BETA):
+    """Check the stored per-chunk PBRS formula using its critic metadata."""
+    beta = validate_penalty_weight(beta)
+    files = list((directory / "video/train").glob("seed_*/*.json"))
+    valid = 0
+    closed_episodes = 0
+    max_identity_error = 0.0
+    for path in files:
+        episodes = {}
+        for score in json.loads(path.read_text()).get("scores", []):
+            if not score.get("valid"):
+                continue
+            before, after, sparse, discount, mask, actual, recorded_beta = (
+                float(score[key]) for key in (
+                    "previous_progress", "progress", "native_reward", "discount",
+                    "bootstrap_mask", "reward", "pbrs_beta",
+                )
+            )
+            expected = sparse + beta * (discount * mask * after - before)
+            if (
+                score.get("reward_mode") != "progress_pbrs"
+                or not all(math.isfinite(x) for x in (before, after, sparse, discount, mask, actual, recorded_beta))
+                or not 0 <= before <= 1 or not 0 <= after <= 1
+                or not 0 < discount <= 1 or mask not in (0.0, 1.0)
+                or abs(discount - 0.999 ** 20) > 1e-6
+                or abs(recorded_beta - beta) > 1e-7
+                or abs(actual - expected) > 2e-5
+            ):
+                raise RuntimeError(f"Learned reward sidecar violates progress_pbrs: {path}")
+            env_id = score.get("env_id", score.get("env_index", 0))
+            start = bool(score.get("episode_start", False))
+            if start or env_id not in episodes:
+                episodes[env_id] = {
+                    "initial_progress": before, "previous_after": before,
+                    "starts_at_reset": start, "discount_weight": 1.0, "return_difference": 0.0,
+                }
+            episode = episodes[env_id]
+            if abs(before - episode["previous_after"]) > 2e-5:
+                raise RuntimeError(f"PBRS endpoint was not reused as the next starting score: {path}")
+            episode["return_difference"] += episode["discount_weight"] * (actual - sparse)
+            episode["discount_weight"] *= discount
+            episode["previous_after"] = after
+            if not mask:
+                if episode["starts_at_reset"]:
+                    error = abs(episode["return_difference"] + beta * episode["initial_progress"])
+                    if error > 2e-5:
+                        raise RuntimeError(f"PBRS discounted episode identity failed: {path}")
+                    closed_episodes += 1
+                    max_identity_error = max(max_identity_error, error)
+                episodes.pop(env_id)
+            elif score.get("done", False):
+                # A bootstrapped timeout retains its terminal potential, so
+                # only the chunk formula applies; there is no zero boundary.
+                episodes.pop(env_id)
+            valid += 1
+    if not valid:
+        raise RuntimeError("Learned reward run has no valid score sidecars")
+    return {
+        "passed": True, "sidecars": len(files), "valid_chunks": valid,
+        "formula": "native_reward + beta * (discount * bootstrap_mask * progress - previous_progress)",
+        "reward_mode": "progress_pbrs", "pbrs_beta": beta,
+        "closed_episodes_checked": closed_episodes,
+        "max_discounted_identity_error": max_identity_error,
+    }
+
+
 def verify_smoke(
     method, *, out=None, task=TASK, penalty_weight=PENALTY_WEIGHT,
     low_gpu_memory=False,
+    reward_mode="single_stage", pbrs_beta=PBRS_BETA,
 ):
     import yaml
 
     if out is None:
-        out = default_output(task, penalty_weight, low_gpu_memory=low_gpu_memory)
+        out = default_output(task, penalty_weight, low_gpu_memory=low_gpu_memory,
+                             reward_mode=reward_mode, pbrs_beta=pbrs_beta)
     directory = stage_path(
         method, "smoke", out=out, task=task, penalty_weight=penalty_weight
     )
@@ -407,6 +521,7 @@ def verify_smoke(
         task=task,
         penalty_weight=penalty_weight,
         low_gpu_memory=low_gpu_memory,
+        reward_mode=reward_mode, pbrs_beta=pbrs_beta,
     )
     metrics = {}
     for tag in (
@@ -447,7 +562,8 @@ def verify_smoke(
     }
     if method != "simulator":
         proof["reward_trace"] = reward_trace_proof(
-            directory, penalty_weight=penalty_weight
+            directory, penalty_weight=penalty_weight,
+            reward_mode=reward_mode, pbrs_beta=pbrs_beta,
         )
     return proof
 
@@ -455,11 +571,13 @@ def verify_smoke(
 def evaluation_result(
     method, *, out=None, task=TASK, penalty_weight=PENALTY_WEIGHT,
     low_gpu_memory=False,
+    reward_mode="single_stage", pbrs_beta=PBRS_BETA,
 ):
     import yaml
 
     if out is None:
-        out = default_output(task, penalty_weight, low_gpu_memory=low_gpu_memory)
+        out = default_output(task, penalty_weight, low_gpu_memory=low_gpu_memory,
+                             reward_mode=reward_mode, pbrs_beta=pbrs_beta)
     directory = stage_path(
         method, "eval", out=out, task=task, penalty_weight=penalty_weight
     )
@@ -471,6 +589,7 @@ def evaluation_result(
         task=task,
         penalty_weight=penalty_weight,
         low_gpu_memory=low_gpu_memory,
+        reward_mode=reward_mode, pbrs_beta=pbrs_beta,
     )
     counts = base.scalar_series(directory, "eval/num_trajectories")
     rates = base.scalar_series(directory, "eval/success_once")
@@ -501,7 +620,8 @@ def evaluation_result(
     }
 
 
-def collect_pins(demo, core, *, task=TASK, methods=METHODS, low_gpu_memory=False):
+def collect_pins(demo, core, *, task=TASK, methods=METHODS, low_gpu_memory=False,
+                 reward_mode="single_stage"):
     # The old simulator helper supplies the common model/SAC/runtime dependency
     # set. Its additional bottle configs are harmless retained dependencies.
     pins = noise.collect_pins("simulator")
@@ -514,6 +634,8 @@ def collect_pins(demo, core, *, task=TASK, methods=METHODS, low_gpu_memory=False
         ROOT / f"third_party/robotwin/envs/{task}.py",
         ROOT / "third_party/robotwin/envs/camera/camera.py",
         ROOT / "third_party/rlinf/rlinf/envs/wrappers/record_video.py",
+        ROOT / "third_party/rlinf/rlinf/utils/dsrl_bootstrap.py",
+        ROOT / "third_party/rlinf/rlinf/utils/env_helpers/reward_context.py",
         ROOT / "third_party/robometer/robometer/models/utils.py",
         ROOT / "third_party/robometer/robometer/evals/eval_server.py",
         ROOT / "outputs/robometer_chunk20/server_source_fingerprint.json",
@@ -534,7 +656,7 @@ def collect_pins(demo, core, *, task=TASK, methods=METHODS, low_gpu_memory=False
                 base.config_dependencies(
                     ROOT
                     / "configs"
-                    / (config_name(method, evaluation=evaluation, task=task) + ".yaml")
+                    / (config_name(method, evaluation=evaluation, task=task, reward_mode=reward_mode) + ".yaml")
                 )
             )
     pins.update({str(path): base.file_identity(path) for path in sorted(paths)})
@@ -588,9 +710,14 @@ class QueueSupervisor(noise.Supervisor):
         self.penalty_weight = validate_penalty_weight(
             getattr(args, "penalty_weight", PENALTY_WEIGHT)
         )
+        self.reward_mode = validate_reward_mode(
+            getattr(args, "reward_mode", "single_stage"), task=self.task, methods=self.methods
+        )
+        self.pbrs_beta = validate_penalty_weight(getattr(args, "pbrs_beta", PBRS_BETA))
         if args.output_root is None:
             args.output_root = default_output(
-                self.task, self.penalty_weight, low_gpu_memory=self.low_gpu_memory
+                self.task, self.penalty_weight, low_gpu_memory=self.low_gpu_memory,
+                **self.reward_options(),
             )
         args.method = self.methods[0]
         super().__init__(args)
@@ -601,11 +728,18 @@ class QueueSupervisor(noise.Supervisor):
             queue=list(self.methods),
             progress_penalty_weight=self.penalty_weight,
             low_gpu_memory=self.low_gpu_memory,
+            **self.reward_options(),
         )
         self.demo = None
         self.server_kind = None
         self.robometer_fingerprint = None
         self._progress_token = None
+
+    def reward_options(self):
+        return {
+            "reward_mode": getattr(self, "reward_mode", "single_stage"),
+            "pbrs_beta": getattr(self, "pbrs_beta", PBRS_BETA),
+        }
 
     def status(self, stage, **details):
         if getattr(self, "low_gpu_memory", False) and not self.owns_run:
@@ -665,6 +799,7 @@ class QueueSupervisor(noise.Supervisor):
             out=self.out, task=self.task, penalty_weight=self.penalty_weight,
             methods=self.methods,
             low_gpu_memory=self.low_gpu_memory,
+            **self.reward_options(),
         )
         consumers = deferred.source_consumers(
             {
@@ -693,6 +828,7 @@ class QueueSupervisor(noise.Supervisor):
         pins = collect_pins(
             demo, core, task=self.task, methods=self.methods,
             low_gpu_memory=self.low_gpu_memory,
+            reward_mode=self.reward_options()["reward_mode"],
         )
         base.verify_pins(pins)
         return {
@@ -705,6 +841,7 @@ class QueueSupervisor(noise.Supervisor):
             "fixed_context_demo": demo,
             "progress_penalty_weight": self.penalty_weight,
             "low_gpu_memory": self.low_gpu_memory,
+            **self.reward_options(),
             "cache_core": core,
             "source_model_context_pins": pins,
             "fresh_training": True,
@@ -831,7 +968,21 @@ class QueueSupervisor(noise.Supervisor):
         if self.server is None:
             return
         kind = getattr(self, "server_kind", None) or "icon"
-        self.server.stop()
+        server = self.server
+        try:
+            server.stop()
+        except subprocess.TimeoutExpired:
+            # OwnedChild.stop can see no live session leaders while the exact
+            # child is still finishing native/CUDA teardown. Its two-second
+            # reap timeout must not discard successfully trained weights or
+            # skip evaluation. Wait on that same child, with a bounded grace;
+            # a genuinely stuck process or remaining descendants still fails.
+            self.status(f"{kind}_service_reaping")
+            server.process.wait(timeout=30)
+            if noise.session_members(server.pid):
+                raise RuntimeError(
+                    f"Owned {kind} service session{server.pid} still has live processes"
+                )
         self.server = None
         self.status(f"{kind}_service_stopped", **{f"owned_{kind}_pid": None})
         self.server_kind = None
@@ -877,7 +1028,8 @@ class QueueSupervisor(noise.Supervisor):
             "--config-path",
             str(ROOT / "configs"),
             "--config-name",
-            config_name(method, evaluation=stage == "eval", task=self.task),
+            config_name(method, evaluation=stage == "eval", task=self.task,
+                        reward_mode=self.reward_options()["reward_mode"]),
             *stage_overrides(
                 method,
                 stage,
@@ -885,6 +1037,7 @@ class QueueSupervisor(noise.Supervisor):
                 task=self.task,
                 penalty_weight=self.penalty_weight,
                 low_gpu_memory=self.low_gpu_memory,
+                **self.reward_options(),
             ),
         ]
         log = directory.with_suffix(".log")
@@ -951,6 +1104,7 @@ class QueueSupervisor(noise.Supervisor):
         proof = verify_smoke(
             method, out=self.out, task=self.task, penalty_weight=self.penalty_weight,
             low_gpu_memory=getattr(self, "low_gpu_memory", False),
+            **self.reward_options(),
         )
         if method == "icon":
             proof["cache_health"] = self.cache_evidence("smoke")
@@ -990,6 +1144,7 @@ class QueueSupervisor(noise.Supervisor):
             task=self.task,
             penalty_weight=self.penalty_weight,
             low_gpu_memory=getattr(self, "low_gpu_memory", False),
+            **self.reward_options(),
         )
         checkpoint = verify_checkpoint(
             method, out=self.out, task=self.task, penalty_weight=self.penalty_weight
@@ -1004,6 +1159,7 @@ class QueueSupervisor(noise.Supervisor):
                     penalty_weight=self.penalty_weight,
                 ),
                 penalty_weight=self.penalty_weight,
+                **self.reward_options(),
             )
         if method == "icon":
             checkpoint["cache_health"] = self.cache_evidence("training")
@@ -1013,6 +1169,7 @@ class QueueSupervisor(noise.Supervisor):
         result = evaluation_result(
             method, out=self.out, task=self.task, penalty_weight=self.penalty_weight,
             low_gpu_memory=getattr(self, "low_gpu_memory", False),
+            **self.reward_options(),
         )
         base.write_json(directory / "evaluation.json", result)
         self.status(
@@ -1036,6 +1193,7 @@ class QueueSupervisor(noise.Supervisor):
                 "fresh_training": True,
                 "progress_penalty_weight": self.penalty_weight,
                 "low_gpu_memory": getattr(self, "low_gpu_memory", False),
+                **self.reward_options(),
             },
         )
         (self.run_dir / "experiment.pid").write_text(str(os.getpid()) + "\n")
@@ -1055,6 +1213,7 @@ class QueueSupervisor(noise.Supervisor):
             "progress_penalty_weight": self.penalty_weight,
             "ordered_methods": list(self.methods),
             "low_gpu_memory": getattr(self, "low_gpu_memory", False),
+            **self.reward_options(),
             "evaluations": results,
         }
         base.write_json(self.out / "summary.json", summary)
@@ -1073,6 +1232,14 @@ def parse_args(argv=None):
     parser.add_argument(
         "--penalty-weight", type=validate_penalty_weight, default=PENALTY_WEIGHT
     )
+    parser.add_argument(
+        "--reward-mode", choices=REWARD_MODES, default="single_stage",
+        help="Preserve the historical reward, or use critic-matched progress potentials on move_can_pot",
+    )
+    parser.add_argument(
+        "--pbrs-beta", type=validate_penalty_weight, default=PBRS_BETA,
+        help="Potential weight for progress_pbrs only; --penalty-weight is ignored in that mode",
+    )
     parser.add_argument("--output-root", type=Path, default=None)
     parser.add_argument(
         "--low-gpu-memory", action="store_true",
@@ -1087,9 +1254,14 @@ def parse_args(argv=None):
     args = parser.parse_args(argv)
     if len(set(args.methods)) != len(args.methods):
         parser.error("--methods must not contain duplicates")
+    try:
+        validate_reward_mode(args.reward_mode, task=args.task, methods=args.methods)
+    except ValueError as error:
+        parser.error(str(error))
     if args.output_root is None:
         args.output_root = default_output(
-            args.task, args.penalty_weight, low_gpu_memory=args.low_gpu_memory
+            args.task, args.penalty_weight, low_gpu_memory=args.low_gpu_memory,
+            reward_mode=args.reward_mode, pbrs_beta=args.pbrs_beta,
         )
     return args
 

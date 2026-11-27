@@ -1,2 +1,6 @@
 # Keep generated vendor patches identical to their recorded checksums.
 vendor_patches/*.patch -text -whitespace
+
+# Snapshot hashes cover exact bytes, including original line endings.
+/reproducibility/task_suites/*/files/** -text -whitespace
+/reproducibility/task_suites/*/blobs/*.gz -text

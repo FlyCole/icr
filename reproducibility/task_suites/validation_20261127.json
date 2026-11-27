@@ -1,0 +1,103 @@
+{
+  "verified_at_utc": "2026-11-27T10:15:04.729732+00:00",
+  "active_experiment": "outputs/experiments/motus_50tasks/batch01_20261125",
+  "cpu_tests": {
+    "existing_suite_passed": 1064,
+    "new_reproduction_tests_passed": 7,
+    "total_passed": 1071,
+    "optional_skips": 18,
+    "existing_suite_duration_seconds": 250.24,
+    "gpu_tests_run_during_backup": false
+  },
+  "active_pins": {
+    "checked": 2149,
+    "mismatches": [],
+    "runtime_sources_modified": false
+  },
+  "vendor_source": {
+    "repositories": 4,
+    "changed_files": 40,
+    "fresh_disposable_base_checkouts_restored": true,
+    "all_file_and_expected_tree_hashes_matched": true,
+    "gitlinks_advanced": false
+  },
+  "environment_versions": {
+    "rlinf": {
+      "distributions": 339,
+      "drift": 0
+    },
+    "icon": {
+      "distributions": 128,
+      "drift": 0
+    },
+    "robometer": {
+      "distributions": 128,
+      "drift": 0
+    }
+  },
+  "installed_source_overlays": {
+    "verified_files": 17,
+    "matches": true,
+    "mutation_applied": false
+  },
+  "suite_snapshot": {
+    "manifest": "reproducibility/task_suites/batch01_20261125/manifest.json",
+    "manifest_sha256": "b645be56f6d2441da941ea7b1b07737a45e57f62f3a34b7dcf1f9eff508101a9",
+    "verified_payloads": 350,
+    "resolved_configurations": 220,
+    "exact_context_arrays": 4,
+    "compressed_context_bytes": 11000423,
+    "completed_evaluations": 7,
+    "pending_tasks": 8,
+    "fixed_train_envs": 8
+  },
+  "restore_smoke": {
+    "passed": true,
+    "restored_runtime_input_files": 16,
+    "validated_context_banks": [
+      {
+        "complete": true,
+        "task_name": "move_can_pot",
+        "covered": [
+          "left",
+          "right"
+        ],
+        "demo_seeds": [
+          100000,
+          100054
+        ]
+      },
+      {
+        "complete": true,
+        "task_name": "shake_bottle",
+        "covered": [
+          "left",
+          "right"
+        ],
+        "demo_seeds": [
+          100000,
+          100001
+        ]
+      }
+    ],
+    "second_restore_idempotent": true,
+    "historical_run_state_not_restored": true,
+    "temporary_destination_removed_after_check": true,
+    "raw_context_arrays": 4
+  },
+  "scope": "CPU and artifact/source restoration checks only; no new GPU rollout, training or evaluation was launched. Existing queue continues with its pinned inputs unchanged.",
+  "staged_checkout_restore": {
+    "passed": true,
+    "materialized_from_staged_git_index": true,
+    "snapshot_payloads_verified": 350,
+    "current_root_source_config_files_verified": 139,
+    "legacy_shared_input_restore_passed": true,
+    "suite_runtime_files_restored": 16,
+    "validated_context_banks": [
+      "move_can_pot",
+      "shake_bottle"
+    ],
+    "live_source_changed": false,
+    "temporary_checkout_removed_after_check": true
+  }
+}

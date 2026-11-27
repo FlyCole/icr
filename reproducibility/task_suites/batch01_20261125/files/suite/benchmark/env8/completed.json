@@ -1,0 +1,117 @@
+{
+  "passed": true,
+  "task": "move_can_pot",
+  "method": "icon",
+  "stage": "benchmark",
+  "config_sha256": "dcebbe7b2de6f8653014119c7571e5fa9e76a51c89acd402c3e503c2342f8f15",
+  "rendering": {
+    "passed": true,
+    "receipts": [
+      "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/benchmark/env8/render_receipts/env_rank_0_pid_3241500.json",
+      "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/benchmark/env8/render_receipts/env_rank_1_pid_3241502.json"
+    ],
+    "ranks": {
+      "0": {
+        "status": "passed",
+        "time": 1795578641.724214,
+        "pid": 3241500,
+        "worker_rank": 0,
+        "num_envs": 4,
+        "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+        "render_pci_expected": "0000:d1:00.0",
+        "render_pci_actual": [
+          "0000:d1:00.0",
+          "0000:d1:00.0",
+          "0000:d1:00.0",
+          "0000:d1:00.0"
+        ],
+        "reset_count": 2,
+        "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "vector_class_module": "robotwin.envs.vector_env",
+        "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "single_thread_render": false
+      },
+      "1": {
+        "status": "passed",
+        "time": 1795578641.6938293,
+        "pid": 3241502,
+        "worker_rank": 1,
+        "num_envs": 4,
+        "cuda_uuid": "f5035f33-f603-d958-fa8f-cd19104074a6",
+        "render_pci_expected": "0000:f1:00.0",
+        "render_pci_actual": [
+          "0000:f1:00.0",
+          "0000:f1:00.0",
+          "0000:f1:00.0",
+          "0000:f1:00.0"
+        ],
+        "reset_count": 2,
+        "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "vector_class_module": "robotwin.envs.vector_env",
+        "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "single_thread_render": false
+      }
+    },
+    "total_environments": 8,
+    "official_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+    "physical_gpus_verified": true
+  },
+  "exit_code": 0,
+  "wall_seconds": 303.83732191100717,
+  "pid": 3237915,
+  "argv": [
+    "/home/yifei/icr/rlinf/bin/python",
+    "-u",
+    "/home/yifei/icr/third_party/rlinf/examples/embodiment/train_embodied_agent.py",
+    "--config-path",
+    "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/benchmark/env8",
+    "--config-name",
+    "input_config",
+    "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/benchmark/env8",
+    "hydra.output_subdir=null"
+  ],
+  "checkpoint_validation": {
+    "passed": true,
+    "checkpoint": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/benchmark/env8/motus_move_can_pot_icon/checkpoints/global_step_2",
+    "critic_updates_per_rank": 40,
+    "actor_updates_per_rank": 20,
+    "controller_replicas_identical": true,
+    "replay_saved": false,
+    "training_resume_supported": false,
+    "full_weights_identity": {
+      "size": 13437189066,
+      "mtime_ns": 1795578754205874196,
+      "inode": 201595766
+    }
+  },
+  "episode_attempts": 16,
+  "reward_validation": {
+    "passed": true,
+    "sidecars": 4,
+    "valid_chunks": 269,
+    "formula": "native_reward + beta * (discount * bootstrap_mask * progress - previous_progress)",
+    "reward_mode": "progress_pbrs",
+    "pbrs_beta": 0.3,
+    "closed_episodes_checked": 4,
+    "max_discounted_identity_error": 2.3169639140879078e-08
+  },
+  "context_routing": {
+    "passed": true,
+    "scored_chunks_per_arm": {
+      "left": 102,
+      "right": 167
+    },
+    "all_observed_routes_match_demo_hash": true
+  },
+  "replay_mapping": {
+    "passed": true,
+    "canonical_directory": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/benchmark/env8/.replay_mmap",
+    "file_count": 28,
+    "logical_bytes": 114083430400,
+    "allocated_bytes": 446853120,
+    "worker_log_directory_matched": true
+  },
+  "disposable_checkpoint_removed": true
+}

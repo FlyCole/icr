@@ -19,6 +19,7 @@ class _Episode:
     progress: float | None
     chunk_index: int = 0
     context_object_key: str | None = None
+    context_demo_sha256: str | None = None
 
 
 def _numpy(value: Any) -> np.ndarray:
@@ -41,7 +42,9 @@ class RobometerHTTPRewardModel(BaseRewardModel):
     ``progress_delta`` computes scale * (p(current prefix) - p(previous prefix));
     the initial baseline is scored from the reset frame alone. ``progress``
     returns scale * p(current prefix). Success probabilities never control
-    rewards or episode termination.
+    rewards or episode termination. ``progress_pbrs`` returns the native chunk
+    reward plus beta * (discount * bootstrap_mask * p_after - p_before), using
+    the exact SAC bootstrap metadata supplied by the environment worker.
     """
 
     def __init__(self, cfg: Any) -> None:
@@ -51,6 +54,17 @@ class RobometerHTTPRewardModel(BaseRewardModel):
         self.max_frames = int(cfg.get("max_frames", 8))
         self.reward_mode = str(cfg.get("reward_mode", "single_stage"))
         self.reward_scale = float(cfg.get("reward_scale", 1.0))
+        pbrs_beta = cfg.get("pbrs_beta", 0.3)
+        try:
+            self.pbrs_beta = float(pbrs_beta)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("pbrs_beta must be finite and nonnegative") from exc
+        if (
+            isinstance(pbrs_beta, (bool, np.bool_))
+            or not np.isfinite(self.pbrs_beta)
+            or self.pbrs_beta < 0
+        ):
+            raise ValueError("pbrs_beta must be finite and nonnegative")
         penalty_weight = cfg.get("progress_penalty_weight", 0.1)
         try:
             self.progress_penalty_weight = float(penalty_weight)
@@ -65,20 +79,23 @@ class RobometerHTTPRewardModel(BaseRewardModel):
         ):
             raise ValueError("progress_penalty_weight must be finite and nonnegative")
         self.context_match_mode = str(cfg.get("context_match_mode", "fixed"))
-        if self.context_match_mode not in {"fixed", "object"}:
-            raise ValueError("context_match_mode must be 'fixed' or 'object'")
+        if self.context_match_mode not in {"fixed", "object", "arm"}:
+            raise ValueError("context_match_mode must be 'fixed', 'object' or 'arm'")
         if self.num_action_chunks < 1 or self.max_frames < 2:
             raise ValueError(
                 "num_action_chunks must be positive and max_frames at least 2"
             )
-        if self.reward_mode not in {"single_stage", "progress_delta", "progress"}:
+        if self.reward_mode not in {"single_stage", "progress_delta", "progress", "progress_pbrs"}:
             raise ValueError(f"Unsupported Robometer reward_mode: {self.reward_mode}")
         if not np.isfinite(self.reward_scale):
             raise ValueError("reward_scale must be finite")
+        if self.reward_mode == "progress_pbrs" and self.reward_scale != 1.0:
+            raise ValueError("progress_pbrs requires reward_scale=1 to preserve native reward")
         self.client = RobometerClient(
             str(cfg.server_url),
             float(cfg.get("connect_timeout_s", 5.0)),
             float(cfg.get("read_timeout_s", 120.0)),
+            max_request_batch_size=cfg.get("max_request_batch_size"),
         )
         self._episodes: dict[int, _Episode] = {}
         self._video_info: dict[str, Any] = {}
@@ -105,13 +122,16 @@ class RobometerHTTPRewardModel(BaseRewardModel):
             "reward_initial_observation",
             "dones",
         )
-        if self.reward_mode == "single_stage":
+        if self.reward_mode in {"single_stage", "progress_pbrs"}:
             required += (
                 "reward_observation_frames",
                 "reward_frame_mask",
-                "reward_simulator_success",
             )
-        if self.context_match_mode == "object":
+        if self.reward_mode == "single_stage":
+            required += ("reward_simulator_success",)
+        if self.reward_mode == "progress_pbrs":
+            required += ("reward_native_reward", "reward_discount", "reward_bootstrap_mask")
+        if self.context_match_mode in {"object", "arm"}:
             required += ("context_object_key",)
         missing = [key for key in required if key not in observations]
         if missing:
@@ -128,12 +148,16 @@ class RobometerHTTPRewardModel(BaseRewardModel):
         if len(tasks) != count:
             raise ValueError(f"Expected {count} task instructions, got {len(tasks)}")
         object_keys = [None] * count
-        if self.context_match_mode == "object":
+        if self.context_match_mode in {"object", "arm"}:
             object_keys = list(observations["context_object_key"])
             if len(object_keys) != count or any(
                 not isinstance(key, str) or not key.strip() for key in object_keys
             ):
                 raise ValueError("Expected one nonempty context_object_key per env")
+            if self.context_match_mode == "arm" and any(
+                key not in {"left", "right"} for key in object_keys
+            ):
+                raise ValueError("Arm context_object_key must be 'left' or 'right'")
         metadata = {}
         for key in ("reward_env_id", "reward_episode_start", "reward_valid", "dones"):
             values = _numpy(observations[key]).reshape(-1)
@@ -145,6 +169,21 @@ class RobometerHTTPRewardModel(BaseRewardModel):
         ids = metadata["reward_env_id"].astype(np.int64)
         if len(set(ids.tolist())) != count:
             raise ValueError("reward_env_id must be unique within a reward batch")
+
+        pbrs = {}
+        if self.reward_mode == "progress_pbrs":
+            for key in ("reward_native_reward", "reward_discount", "reward_bootstrap_mask"):
+                values = _numpy(observations[key]).reshape(-1)
+                if len(values) != count:
+                    raise ValueError(f"Expected {count} values for {key}")
+                if key == "reward_bootstrap_mask":
+                    if values.dtype != bool:
+                        raise ValueError("reward_bootstrap_mask must contain booleans")
+                elif not np.issubdtype(values.dtype, np.number) or not np.isfinite(values).all():
+                    raise ValueError(f"{key} must contain finite numbers")
+                pbrs[key] = values
+            if ((pbrs["reward_discount"] < 0) | (pbrs["reward_discount"] > 1)).any():
+                raise ValueError("reward_discount must lie in [0,1]")
 
         dense_frames = None
         frame_mask = None
@@ -214,11 +253,18 @@ class RobometerHTTPRewardModel(BaseRewardModel):
             frame_count=torch.zeros(count, dtype=torch.int64),
             history_frame_count=torch.zeros(count, dtype=torch.int64),
         )
-        if self.context_match_mode == "object":
+        if self.context_match_mode in {"object", "arm"}:
             video_info.update(
                 context_object_key=object_keys.copy(),
                 context_demo_sha256=[None] * count,
             )
+        if self.reward_mode == "progress_pbrs":
+            video_info.update(
+                reward_mode=[self.reward_mode] * count,
+                bootstrap_mask=torch.from_numpy(pbrs["reward_bootstrap_mask"].copy()),
+            )
+            for name in ("pbrs_beta", "native_reward", "discount", "next_potential", "shaping_reward"):
+                video_info[name] = torch.full((count,), float("nan"), dtype=torch.float64)
         for index, env_id_value in enumerate(ids):
             if not metadata["reward_valid"][index]:
                 continue
@@ -227,17 +273,17 @@ class RobometerHTTPRewardModel(BaseRewardModel):
             baseline_index = None
             if metadata["reward_episode_start"][index]:
                 initial_keys = initial.get("context_object_key")
-                if self.context_match_mode == "object" and (
+                if self.context_match_mode in {"object", "arm"} and (
                     initial_keys is None or initial_keys[index] != object_keys[index]
                 ):
-                    raise ValueError("Reset and live context object identities differ")
+                    raise ValueError("Reset and live context object/arm identities differ")
                 episode = _Episode(
                     task,
                     [initial_images[index].copy()],
                     None,
                     context_object_key=object_keys[index],
                 )
-                if self.reward_mode == "progress_delta":
+                if self.reward_mode in {"progress_delta", "progress_pbrs"}:
                     baseline_index = len(samples)
                     samples.append(
                         ProgressSample(
@@ -265,6 +311,7 @@ class RobometerHTTPRewardModel(BaseRewardModel):
                     episode.progress,
                     episode.chunk_index,
                     episode.context_object_key,
+                    episode.context_demo_sha256,
                 )
             if dense_frames is None:
                 real_frames = images[index : index + 1]
@@ -294,6 +341,27 @@ class RobometerHTTPRewardModel(BaseRewardModel):
 
         # Commit history only after every equal-shape HTTP batch succeeds.
         predictions = self.client.predict(samples)
+        if self.context_match_mode in {"object", "arm"}:
+            # Validate the whole batch before committing any environment's
+            # history. An arm's reset and endpoint must use the same reference.
+            for _, _, episode, baseline_index, endpoint_index in pending:
+                prediction = predictions[endpoint_index]
+                if prediction.context_object_key != episode.context_object_key:
+                    raise ValueError("ICON returned a different context object/arm")
+                if self.context_match_mode == "arm":
+                    demo_sha = prediction.context_demo_sha256
+                    if not isinstance(demo_sha, str) or not demo_sha:
+                        raise ValueError("Arm-matched ICON must confirm its demo hash")
+                    previous_sha = (
+                        predictions[baseline_index].context_demo_sha256
+                        if baseline_index is not None else episode.context_demo_sha256
+                    )
+                    if (
+                        (baseline_index is not None or previous_sha is not None)
+                        and previous_sha != demo_sha
+                    ):
+                        raise ValueError("Arm context demonstration changed within an episode")
+                    episode.context_demo_sha256 = demo_sha
         for index, env_id, episode, baseline_index, endpoint_index in pending:
             if baseline_index is not None:
                 baseline = predictions[baseline_index].endpoint
@@ -302,10 +370,8 @@ class RobometerHTTPRewardModel(BaseRewardModel):
                     float("nan") if episode.progress is None else episode.progress
                 )
             endpoint = predictions[endpoint_index].endpoint
-            if self.context_match_mode == "object":
+            if self.context_match_mode in {"object", "arm"}:
                 prediction = predictions[endpoint_index]
-                if prediction.context_object_key != episode.context_object_key:
-                    raise ValueError("ICON returned a different context object")
                 video_info["context_demo_sha256"][index] = (
                     prediction.context_demo_sha256
                 )
@@ -319,6 +385,20 @@ class RobometerHTTPRewardModel(BaseRewardModel):
                 )
             elif self.reward_mode == "progress_delta":
                 value = endpoint - baseline
+            elif self.reward_mode == "progress_pbrs":
+                native_reward = float(pbrs["reward_native_reward"][index])
+                discount = float(pbrs["reward_discount"][index])
+                bootstrap = bool(pbrs["reward_bootstrap_mask"][index])
+                next_potential = endpoint if bootstrap else 0.0
+                shaping_reward = self.pbrs_beta * (discount * next_potential - baseline)
+                value = native_reward + shaping_reward
+                base_reward = native_reward
+                for key, scalar in (
+                    ("pbrs_beta", self.pbrs_beta), ("native_reward", native_reward),
+                    ("discount", discount), ("next_potential", next_potential),
+                    ("shaping_reward", shaping_reward),
+                ):
+                    video_info[key][index] = scalar
             else:
                 value = endpoint
             rewards[index, -1] = self.reward_scale * value

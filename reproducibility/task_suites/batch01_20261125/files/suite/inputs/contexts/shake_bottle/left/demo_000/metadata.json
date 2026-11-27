@@ -1,0 +1,62 @@
+{
+  "context_object_key": "left",
+  "demonstration_arm": "left",
+  "native_task_info": {
+    "{A}": "001_bottle/base14",
+    "{a}": "left"
+  },
+  "context_selection_evidence": {
+    "schema_version": 1,
+    "task_name": "shake_bottle",
+    "basis": "initial_native_task_info",
+    "native_task_info": {
+      "{A}": "001_bottle/base14",
+      "{a}": "left"
+    },
+    "arm": "left"
+  },
+  "actual_scene_seed": 100001,
+  "context_source": "motus",
+  "context_match_mode": "arm",
+  "policy_checkpoint": "/home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2",
+  "policy_seed": 1235,
+  "optimization_steps": 0,
+  "action_horizon": 32,
+  "action_chunk_size": 20,
+  "flow_steps": 5,
+  "episode_action_limit": 700,
+  "action_count_unit": "policy_actions",
+  "expert_save_freq": null,
+  "expert_planner_adapter": null,
+  "expert_plan_tries": null,
+  "schema_version": 1,
+  "task_name": "shake_bottle",
+  "task_instruction": "Lift the white bottle with blue accents and shake it gently.",
+  "simulator_success": true,
+  "split": "train",
+  "seed": 100001,
+  "requested_scene_seed": 100001,
+  "camera": "head",
+  "raw_rgb": true,
+  "frame_count": 99,
+  "action_count": 98,
+  "frame_shape": [
+    240,
+    320,
+    3
+  ],
+  "frames_dtype": "uint8",
+  "first_success_frame_index": 98,
+  "context_frames": 8,
+  "context_frame_indices": [
+    0,
+    14,
+    28,
+    42,
+    56,
+    70,
+    84,
+    98
+  ],
+  "frames_sha256": "7e1589d10b29bcda6d9771c2f69115ac3908026de912f8fc09638ae91e7aa991"
+}

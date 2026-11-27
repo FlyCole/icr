@@ -1,0 +1,52 @@
+{
+  "supervisor_pid": 3183777,
+  "stage": "shake_bottle/robometer/train",
+  "started_at_utc": "2026-11-25T03:35:34.677954+00:00",
+  "completed": [
+    "move_can_pot/motus",
+    "move_can_pot/simulator",
+    "move_can_pot/icon",
+    "move_can_pot/robometer",
+    "shake_bottle/motus",
+    "shake_bottle/simulator",
+    "shake_bottle/icon"
+  ],
+  "failures": [],
+  "methods": [
+    "motus",
+    "simulator",
+    "icon",
+    "robometer"
+  ],
+  "tasks": [
+    "move_can_pot",
+    "shake_bottle",
+    "place_a2b_right",
+    "shake_bottle_horizontally",
+    "handover_mic",
+    "click_alarmclock",
+    "open_microwave",
+    "dump_bin_bigbin",
+    "turn_switch",
+    "scan_object"
+  ],
+  "updated_at_utc": "2026-11-27T10:12:58.707878+00:00",
+  "child_pid": 2525001,
+  "child_session": 2525001,
+  "argv": [
+    "/home/yifei/icr/rlinf/bin/python",
+    "-u",
+    "/home/yifei/icr/third_party/rlinf/examples/embodiment/train_embodied_agent.py",
+    "--config-path",
+    "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/shake_bottle",
+    "--config-name",
+    "robometer_train_env8",
+    "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/robometer/train",
+    "hydra.output_subdir=null"
+  ],
+  "log_path": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/robometer/train/process.log",
+  "global_step": 199,
+  "owned_reward_pid": 2512313,
+  "max_steps": 400,
+  "selected_envs": 8
+}

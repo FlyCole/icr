@@ -1,0 +1,116 @@
+{
+  "passed": true,
+  "task": "shake_bottle",
+  "method": "icon",
+  "stage": "train",
+  "config_sha256": "a8019c8f86af7dff62db1fdf5d34e4cb100dc0ee426c9114c8357a512a1e116b",
+  "rendering": {
+    "passed": true,
+    "receipts": [
+      "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/train/render_receipts/env_rank_0_pid_1544543.json",
+      "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/train/render_receipts/env_rank_1_pid_1544545.json"
+    ],
+    "ranks": {
+      "0": {
+        "status": "passed",
+        "time": 1795755675.1198616,
+        "pid": 1544543,
+        "worker_rank": 0,
+        "num_envs": 4,
+        "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+        "render_pci_expected": "0000:d1:00.0",
+        "render_pci_actual": [
+          "0000:d1:00.0",
+          "0000:d1:00.0",
+          "0000:d1:00.0",
+          "0000:d1:00.0"
+        ],
+        "reset_count": 400,
+        "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "vector_class_module": "robotwin.envs.vector_env",
+        "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "single_thread_render": false
+      },
+      "1": {
+        "status": "passed",
+        "time": 1795755675.2835708,
+        "pid": 1544545,
+        "worker_rank": 1,
+        "num_envs": 4,
+        "cuda_uuid": "f5035f33-f603-d958-fa8f-cd19104074a6",
+        "render_pci_expected": "0000:f1:00.0",
+        "render_pci_actual": [
+          "0000:f1:00.0",
+          "0000:f1:00.0",
+          "0000:f1:00.0",
+          "0000:f1:00.0"
+        ],
+        "reset_count": 400,
+        "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "vector_class_module": "robotwin.envs.vector_env",
+        "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "single_thread_render": false
+      }
+    },
+    "total_environments": 8,
+    "official_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+    "physical_gpus_verified": true
+  },
+  "exit_code": 0,
+  "wall_seconds": 39316.76215517288,
+  "pid": 1540969,
+  "argv": [
+    "/home/yifei/icr/rlinf/bin/python",
+    "-u",
+    "/home/yifei/icr/third_party/rlinf/examples/embodiment/train_embodied_agent.py",
+    "--config-path",
+    "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/shake_bottle",
+    "--config-name",
+    "icon_train_env8",
+    "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/train",
+    "hydra.output_subdir=null"
+  ],
+  "checkpoint_validation": {
+    "passed": true,
+    "checkpoint": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/train/motus_shake_bottle_icon/checkpoints/global_step_400",
+    "critic_updates_per_rank": 7520,
+    "actor_updates_per_rank": 3760,
+    "controller_replicas_identical": true,
+    "replay_saved": false,
+    "training_resume_supported": false,
+    "full_weights_identity": {
+      "size": 13437189066,
+      "mtime_ns": 1795755746951507352,
+      "inode": 201598587
+    }
+  },
+  "episode_attempts": 3200,
+  "reward_validation": {
+    "passed": true,
+    "sidecars": 800,
+    "valid_chunks": 49932,
+    "formula": "native_reward + beta * (discount * bootstrap_mask * progress - previous_progress)",
+    "reward_mode": "progress_pbrs",
+    "pbrs_beta": 0.3,
+    "closed_episodes_checked": 2131,
+    "max_discounted_identity_error": 3.592489833392776e-08
+  },
+  "context_routing": {
+    "passed": true,
+    "scored_chunks_per_arm": {
+      "right": 19635,
+      "left": 30297
+    },
+    "all_observed_routes_match_demo_hash": true
+  },
+  "replay_mapping": {
+    "passed": true,
+    "canonical_directory": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/train/.replay_mmap",
+    "file_count": 28,
+    "logical_bytes": 199646003200,
+    "allocated_bytes": 155976466432,
+    "worker_log_directory_matched": true
+  }
+}

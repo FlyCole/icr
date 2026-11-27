@@ -1,6 +1,46 @@
 # RoboTwin + π0.5 + DSRL + Robometer / ICON
 
-This checkout trains RLinf's SAC controller to steer a frozen π0.5 policy on RoboTwin. Completed `adjust_bottle` experiments use a task-specific SFT decoder or the released multi-task Motus decoder. The current Motus experiment replaces repeated noise with a 20-row noise controller and compares ICON, Robometer and native simulator rewards. Earlier multi-task results are retained below. PPO recipes are historical experiments.
+This checkout trains RLInf's SAC noise controller to steer a frozen Motus π0.5
+policy on RoboTwin. The current experiment is the [ordered ten-task batch](docs/motus_task_suite.md):
+for each task, evaluate original Motus, then train and evaluate simulator sparse
+DSRL, context-selected ICON PBRS DSRL, and Robometer PBRS DSRL.
+
+Each learned controller receives **400 collections × 8 episode attempts**, with
+20 critic / 10 actor updates after readiness 25, global batch 128 and per-rank
+microbatch 64. The measured layout is **8 environments × 1 round**: 108.58 seconds
+per timed iteration versus 118.21 for 2 × 4 in the local startup benchmark.
+Noise is 20 × 32, decoder horizon 32, execution chunk 20, and five flow steps.
+Native action limits vary by task. Final evaluation uses the same 150 held-out
+scenes for all four methods, with native success and no optimization or reward inference.
+
+ICON and Robometer use `progress_pbrs` with beta 0.3:
+`native_reward + beta * (discount * bootstrap_mask * progress_after - progress_before)`.
+ICON selects a fixed successful training demonstration for the live scene's
+initial manipulation arm; Robometer has no context. All four methods refresh
+language instructions from the actual reset scene. See the
+[context protocol](docs/motus_suite_context.md) and [PBRS details](docs/progress_pbrs.md).
+
+Results captured on **November 27, 2026**:
+
+| Task | Frozen Motus | Simulator sparse DSRL | ICON PBRS DSRL | Robometer PBRS DSRL |
+| --- | ---: | ---: | ---: | ---: |
+| `move_can_pot` | 18/150 (12.00%) | 91/150 (60.67%) | 81/150 (54.00%) | 86/150 (57.33%) |
+| `shake_bottle` | 92/150 (61.33%) | 103/150 (68.67%) | 111/150 (74.00%) | Training; no final result yet |
+
+The queue is still running. Read its live status before acting:
+
+```bash
+out=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125
+cat "$out/experiment_status.json"
+tail ---disable-inotify --sleep-interval=2 -n 30 -F "$out/progress.log" "$out/current.log"
+```
+
+The [dated experiment log](docs/experiment_log_20261127.md) records the completed
+results, evidence paths and differences from older runs. In particular, the
+earlier move-can-pot simulator score of 38.67% used a different reset-instruction
+protocol and 2 × 4 collection layout. It is a historical reference, not a
+controlled comparison isolating one change. The 32-attempt, 200-collection,
+80/40-update, single-stage/lambda and PPO recipes below are also historical.
 
 ## Start on another computer
 
@@ -16,8 +56,10 @@ or cloning Git alone is insufficient. Preserve the exact context-frame hashes,
 software versions, seeds and action caps when comparing results. A fresh
 training run on different hardware is not guaranteed to return an identical score.
 
-The [versioned results ledger](docs/experiment_results.csv) and
-[saved recipes](reproducibility/experiments.json) describe completed formal
+The current batch's frozen inputs and results are saved under
+[`reproducibility/task_suites/`](reproducibility/task_suites/). The
+[versioned results ledger](docs/experiment_results.csv) and
+[saved recipes](reproducibility/experiments.json) also retain historical formal
 evaluations. Dated sections below preserve earlier experiments; old PIDs,
 absolute output links and statements about running processes are local history.
 
@@ -26,6 +68,11 @@ temporary clean checkout restored all four vendor patches and the exact context
 frames successfully. Installed-source overlays and the local artifact inventory
 also passed their checks. A fresh environment installation and GPU rerun on the
 destination remain part of the reproduction guide.
+
+The [November 27 backup validation](reproducibility/task_suites/validation_20261127.json)
+records the newer environment/vendor checks and CPU test result. The current
+suite snapshot independently verifies 350 archived payloads, including 220
+resolved configurations, seven final evaluations and four exact context arrays.
 
 ## Move-can-pot with lower GPU memory usage — November 20, 2026
 
@@ -534,6 +581,8 @@ The default reward is `progress - 1` for unfinished or unsuccessful chunks and `
 All three environments already exist on this machine. Keep them separate. The SFT policy is in `checkpoints/RLinf-Pi05-RoboTwin-SFT-adjust_bottle`; the verified Robometer inference bundle is in `checkpoints/Robometer-4B-inference`. Simulator assets are installed, with random backgrounds disabled. Current configs set `render_denoiser: none`.
 
 DSRL and PPO training and evaluation also set `task_config.single_thread_render: true`. Scene creation, reset, camera reads, cache clearing, and teardown use one persistent thread. This requires one environment per environment worker: keep `total_num_envs: 2` with the two-GPU placement.
+
+On November 23, a separate opt-in diagnostic passed four simultaneous environments with the pinned official vector wrapper and explicit rendering-GPU selection, including two real Motus/SAC collections with simulator rewards. This does not change the historical recipes. See [the four-environment validation and repeat commands](docs/robotwin_upstream_rendering.md#four-environments-with-real-motus-and-sac).
 
 The workstation's ray-tracing path previously stalled during full-motion video rendering after the thread change. The configs therefore use `task_config.render_shader: default`, SAPIEN's raster renderer, and disable ray tracing before the first native cache or scene access. Use the same renderer for SFT, DSRL, and PPO comparisons with either reward, and report the renderer with results because raster images differ from the original ray-traced images. The denoiser remains disabled in the experiment configs and `clear_cache_freq` remains one.
 

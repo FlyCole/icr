@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "task_name": "shake_bottle",
+  "match_mode": "arm",
+  "demos": {
+    "right": {
+      "demo_path": "right/demo_000",
+      "frames_sha256": "fad8d11a9dd2693db9faf52f917e80d5b83853ed8029671367fc17ef42e4e471",
+      "actual_scene_seed": 100000,
+      "demonstration_arm": "right",
+      "context_source": "motus"
+    },
+    "left": {
+      "demo_path": "left/demo_000",
+      "frames_sha256": "7e1589d10b29bcda6d9771c2f69115ac3908026de912f8fc09638ae91e7aa991",
+      "actual_scene_seed": 100001,
+      "demonstration_arm": "left",
+      "context_source": "motus"
+    }
+  },
+  "complete": true,
+  "created_at_utc": "2026-11-26T17:59:21.780321+00:00",
+  "selection_protocol": "initial_native_arm_v1",
+  "required_object_keys": [
+    "left",
+    "right"
+  ]
+}

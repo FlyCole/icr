@@ -1,0 +1,18 @@
+{
+  "supervisor_pid": 622339,
+  "stage": "complete",
+  "attempts": 44,
+  "object_keys": [
+    "left",
+    "right"
+  ],
+  "match_mode": "arm",
+  "covered": [
+    "left",
+    "right"
+  ],
+  "updated_at_utc": "2026-11-22T06:01:37.953983+00:00",
+  "missing": [],
+  "requested_scene_seed": 100054,
+  "attempt_index": 44
+}

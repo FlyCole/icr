@@ -1,0 +1,98 @@
+{
+  "passed": true,
+  "task": "move_can_pot",
+  "method": "simulator",
+  "stage": "train",
+  "config_sha256": "bdc0b95ad618083e0bebced744744a7480573b44e515dcbf0e8410e19e30aa0b",
+  "rendering": {
+    "passed": true,
+    "receipts": [
+      "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/train/render_receipts/env_rank_0_pid_3386633.json",
+      "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/train/render_receipts/env_rank_1_pid_3386635.json"
+    ],
+    "ranks": {
+      "0": {
+        "status": "passed",
+        "time": 1795607727.7719796,
+        "pid": 3386633,
+        "worker_rank": 0,
+        "num_envs": 4,
+        "cuda_uuid": "c1b88f39-fe61-0353-5781-d6238e1059c2",
+        "render_pci_expected": "0000:d1:00.0",
+        "render_pci_actual": [
+          "0000:d1:00.0",
+          "0000:d1:00.0",
+          "0000:d1:00.0",
+          "0000:d1:00.0"
+        ],
+        "reset_count": 400,
+        "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "vector_class_module": "robotwin.envs.vector_env",
+        "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "single_thread_render": false
+      },
+      "1": {
+        "status": "passed",
+        "time": 1795607727.76109,
+        "pid": 3386635,
+        "worker_rank": 1,
+        "num_envs": 4,
+        "cuda_uuid": "f5035f33-f603-d958-fa8f-cd19104074a6",
+        "render_pci_expected": "0000:f1:00.0",
+        "render_pci_actual": [
+          "0000:f1:00.0",
+          "0000:f1:00.0",
+          "0000:f1:00.0",
+          "0000:f1:00.0"
+        ],
+        "reset_count": 400,
+        "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+        "upstream_vector_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "vector_class_module": "robotwin.envs.vector_env",
+        "vector_class_source": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/upstream_vector_env.py",
+        "single_thread_render": false
+      }
+    },
+    "total_environments": 8,
+    "official_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+    "physical_gpus_verified": true
+  },
+  "exit_code": 0,
+  "wall_seconds": 27531.45095136203,
+  "pid": 3383068,
+  "argv": [
+    "/home/yifei/icr/rlinf/bin/python",
+    "-u",
+    "/home/yifei/icr/third_party/rlinf/examples/embodiment/train_embodied_agent.py",
+    "--config-path",
+    "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/move_can_pot",
+    "--config-name",
+    "simulator_train_env8",
+    "hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/train",
+    "hydra.output_subdir=null"
+  ],
+  "checkpoint_validation": {
+    "passed": true,
+    "checkpoint": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/train/motus_move_can_pot_simulator/checkpoints/global_step_400",
+    "critic_updates_per_rank": 7520,
+    "actor_updates_per_rank": 3760,
+    "controller_replicas_identical": true,
+    "replay_saved": false,
+    "training_resume_supported": false,
+    "full_weights_identity": {
+      "size": 13437189066,
+      "mtime_ns": 1795607804083032613,
+      "inode": 201595835
+    }
+  },
+  "episode_attempts": 3200,
+  "replay_mapping": {
+    "passed": true,
+    "canonical_directory": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/tasks/01_move_can_pot/simulator/train/.replay_mmap",
+    "file_count": 28,
+    "logical_bytes": 114083430400,
+    "allocated_bytes": 89129336832,
+    "worker_log_directory_matched": true
+  }
+}

@@ -84,10 +84,10 @@ index 515d133c569fae3131bb05b4f140b2116e3d546d..e97ec4c8981b9e06ccec2e1ef247b792
  @dataclass
 diff --git a/robometer/evals/context_demo.py b/robometer/evals/context_demo.py
 new file mode 100644
-index 0000000000000000000000000000000000000000..ee742cb73d36cfac9b08743ada3a16069c46a749
+index 0000000000000000000000000000000000000000..3d4e5cc95a2ba229c6fd55f340ec065938b84895
 --- /dev/null
 +++ b/robometer/evals/context_demo.py
-@@ -0,0 +1,265 @@
+@@ -0,0 +1,328 @@
 +"""Validated successful RoboTwin references for ICON requests.
 +
 +This module deliberately avoids the model stack so the artifact and checkpoint
@@ -266,12 +266,13 @@ index 0000000000000000000000000000000000000000..ee742cb73d36cfac9b08743ada3a1606
 +
 +@dataclass(frozen=True)
 +class ContextDemoBank:
-+    """Immutable successful demonstrations selected only by the native asset key."""
++    """Immutable successful references selected by a native asset or episode arm."""
 +
 +    demos: Mapping[str, FixedContextDemo]
 +    task_name: str
 +    manifest_path: str
 +    manifest_sha256: str
++    match_mode: str = "object"
 +
 +    @classmethod
 +    def load(cls, bank_path: str, config: Any) -> ContextDemoBank:
@@ -283,18 +284,31 @@ index 0000000000000000000000000000000000000000..ee742cb73d36cfac9b08743ada3a1606
 +            not isinstance(manifest, dict)
 +            or type(manifest.get("schema_version")) is not int
 +            or manifest["schema_version"] != 1
-+            or manifest.get("match_mode") != "object"
++            or manifest.get("match_mode") not in ("object", "arm")
 +        ):
-+            raise ValueError("ICON context bank requires schema_version=1 and match_mode='object'")
++            raise ValueError("ICON context bank requires schema_version=1 and match_mode='object' or 'arm'")
++        match_mode = manifest["match_mode"]
 +        task_name = manifest.get("task_name")
 +        if not isinstance(task_name, str) or not task_name.strip():
 +            raise ValueError("ICON context bank requires a nonempty task_name")
 +        entries = manifest.get("demos")
 +        if not isinstance(entries, dict) or not entries:
 +            raise ValueError("ICON context bank requires a nonempty demos mapping")
++        if match_mode == "arm":
++            # Explicit suite-only exception: this native task always uses left.
++            # Historical manifests still require both immutable arm references.
++            required = {"left", "right"}
++            if manifest.get("required_arm_keys") is not None:
++                if task_name != "open_microwave" or manifest["required_arm_keys"] != ["left"]:
++                    raise ValueError("Single-arm context is audited only for open_microwave left")
++                required = {"left"}
++            if set(entries) != required:
++                raise ValueError("Arm context bank requires exactly its left and right demos (or explicit audited task arm)")
 +        demos = {}
 +        for key, entry in entries.items():
-+            if not isinstance(key, str) or re.fullmatch(r"[A-Za-z0-9_]+/base[0-9]+", key) is None:
++            if match_mode == "object" and (
++                not isinstance(key, str) or re.fullmatch(r"[A-Za-z0-9_]+/base[0-9]+", key) is None
++            ):
 +                raise ValueError(f"Context object key must be a canonical asset identifier, got {key!r}")
 +            requested_path = entry.get("demo_path") if isinstance(entry, dict) else None
 +            if not isinstance(requested_path, str) or not requested_path.strip():
@@ -305,14 +319,49 @@ index 0000000000000000000000000000000000000000..ee742cb73d36cfac9b08743ada3a1606
 +            demo = FixedContextDemo.load(str(demo_path), config)
 +            if demo.metadata.get("task_name") != task_name:
 +                raise ValueError(f"Context bank demo {key!r} belongs to another task")
-+            if demo.metadata.get("context_object_key") != key:
-+                raise ValueError(f"Context bank demo metadata.context_object_key must equal {key!r}")
++            if match_mode == "object":
++                if demo.metadata.get("context_object_key") != key:
++                    raise ValueError(f"Context bank demo metadata.context_object_key must equal {key!r}")
++            else:
++                native_info = demo.metadata.get("native_task_info")
++                selection = demo.metadata.get("context_selection_evidence", {})
++                deskbin_selection = (
++                    task_name == "dump_bin_bigbin"
++                    and isinstance(selection, Mapping)
++                    and selection.get("schema_version") == 1
++                    and selection.get("task_name") == task_name
++                    and selection.get("basis") == "initial_deskbin_world_x"
++                    and selection.get("arm") == key
++                    and isinstance(selection.get("initial_object_x"), (float, int))
++                    and not isinstance(selection.get("initial_object_x"), bool)
++                    and np.isfinite(selection["initial_object_x"])
++                    and selection["initial_object_x"] != 0
++                    and (selection["initial_object_x"] < 0) == (key == "left")
++                    and selection.get("native_task_info") == native_info
++                )
++                if (
++                    demo.metadata.get("demonstration_arm") != key
++                    or not isinstance(native_info, Mapping)
++                    or (native_info.get("{a}") != key and not deskbin_selection)
++                ):
++                    raise ValueError(
++                        f"Arm demo {key!r} requires matching demonstration_arm "
++                        "and native_task_info['{a}']"
++                    )
++                if "initial_object_x" in demo.metadata:
++                    x = demo.metadata["initial_object_x"]
++                    if (
++                        isinstance(x, bool) or not isinstance(x, (int, float))
++                        or not np.isfinite(x) or x == 0
++                        or (x < 0) != (key == "left")
++                    ):
++                        raise ValueError(f"Arm demo {key!r} initial_object_x has the wrong native side")
 +            demos[key] = replace(
 +                demo,
 +                metadata=_immutable_json(dict(demo.metadata)),
 +                selected_indices=tuple(demo.selected_indices),
 +            )
-+        return cls(MappingProxyType(demos), task_name, str(path), hashlib.sha256(encoded).hexdigest())
++        return cls(MappingProxyType(demos), task_name, str(path), hashlib.sha256(encoded).hexdigest(), match_mode)
 +
 +    def select(self, sample: Any) -> tuple[str, FixedContextDemo]:
 +        trajectory = _field(sample, "trajectory")
@@ -320,7 +369,7 @@ index 0000000000000000000000000000000000000000..ee742cb73d36cfac9b08743ada3a1606
 +        key = _field(metadata, "context_object_key")
 +        if not isinstance(key, str) or key not in self.demos:
 +            raise ValueError(
-+                "Object-matched ICON requests require trajectory.metadata.context_object_key "
++                f"{self.match_mode.title()}-matched ICON requests require trajectory.metadata.context_object_key "
 +                f"present in the context bank; got {key!r}, available={sorted(self.demos)}"
 +            )
 +        return key, self.demos[key]
@@ -332,29 +381,43 @@ index 0000000000000000000000000000000000000000..ee742cb73d36cfac9b08743ada3a1606
 +            key, demo = self.select(sample)
 +            item = demo.attach([sample])[0]
 +            item["context_trajectory"]["metadata"]["context_object_key"] = key
++            if self.match_mode == "arm":
++                item["context_trajectory"]["metadata"]["demonstration_arm"] = key
 +            attached.append(item)
 +            selections.append({
 +                "context_object_key": key,
 +                "frames_sha256": demo.metadata["frames_sha256"],
 +                "metadata_sha256": demo.metadata_sha256,
 +            })
++            if self.match_mode == "arm":
++                selections[-1]["demonstration_arm"] = key
 +        return attached, selections
 +
 +    def attach(self, samples: list[Any]) -> list[dict[str, Any]]:
 +        return self.attach_with_selections(samples)[0]
 +
 +    def info(self) -> dict[str, Any]:
-+        return {
++        result = {
 +            "schema_version": 1,
-+            "match_mode": "object",
++            "match_mode": self.match_mode,
 +            "task_name": self.task_name,
 +            "manifest_path": self.manifest_path,
 +            "manifest_sha256": self.manifest_sha256,
 +            "object_keys": sorted(self.demos),
 +            "demos": {key: {**demo.info(), "context_object_key": key} for key, demo in sorted(self.demos.items())},
 +        }
++        if self.match_mode == "arm":
++            result["arm_keys"] = sorted(self.demos)
++            for key, demo in self.demos.items():
++                result["demos"][key].update(
++                    demonstration_arm=key,
++                    native_task_info=dict(demo.metadata["native_task_info"]),
++                )
++                if "initial_object_x" in demo.metadata:
++                    result["demos"][key]["initial_object_x"] = demo.metadata["initial_object_x"]
++        return result
 diff --git a/robometer/evals/eval_server.py b/robometer/evals/eval_server.py
-index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fee5ba725a 100755
+index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..8dbc3e5092e6f409a20222397c394426a9c4d2e4 100755
 --- a/robometer/evals/eval_server.py
 +++ b/robometer/evals/eval_server.py
 @@ -47,6 +47,7 @@ from robometer.evals.eval_utils import (
@@ -388,19 +451,19 @@ index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fe
 +        context_match_mode: str = "fixed",
 +        context_demo_bank_path: str | None = None,
      ):
-+        if context_match_mode not in {"fixed", "object"}:
-+            raise ValueError("context_match_mode must be 'fixed' or 'object'")
-+        if context_match_mode == "object":
++        if context_match_mode not in {"fixed", "object", "arm"}:
++            raise ValueError("context_match_mode must be 'fixed', 'object' or 'arm'")
++        if context_match_mode in {"object", "arm"}:
 +            if not context_demo_bank_path or context_demo_path is not None:
-+                raise ValueError("Object context mode requires context_demo_bank_path and context_demo_path=None")
++                raise ValueError("Matched context mode requires context_demo_bank_path and context_demo_path=None")
 +        elif context_demo_bank_path is not None:
-+            raise ValueError("context_demo_bank_path requires context_match_mode='object'")
++            raise ValueError("context_demo_bank_path requires context_match_mode='object' or 'arm'")
          self.model_path = model_path
 +        self.context_match_mode = context_match_mode
          self.num_gpus = num_gpus or torch.cuda.device_count()
          self.max_workers = max_workers or self.num_gpus
          self._active_jobs = 0
-@@ -377,6 +389,26 @@ class MultiGPUEvalServer:
+@@ -377,6 +389,28 @@ class MultiGPUEvalServer:
          )
  
          self.exp_config: ExperimentConfig = exp_config
@@ -411,9 +474,11 @@ index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fe
 +        )
 +        self.context_demo_bank = (
 +            ContextDemoBank.load(context_demo_bank_path, self.exp_config)
-+            if context_match_mode == "object"
++            if context_match_mode in {"object", "arm"}
 +            else None
 +        )
++        if self.context_demo_bank is not None and self.context_demo_bank.match_mode != context_match_mode:
++            raise ValueError("ICON server context_match_mode must match the context bank")
 +        self.context_kv_cache_enabled = bool(
 +            context_kv_cache and (self.context_demo is not None or self.context_demo_bank is not None)
 +        )
@@ -427,7 +492,7 @@ index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fe
          self.base_tokenizer = tokenizer
          self.base_processor = processor
          self.base_model = reward_model
-@@ -414,6 +446,14 @@ class MultiGPUEvalServer:
+@@ -414,6 +448,14 @@ class MultiGPUEvalServer:
  
              model = model.to(device)
              model.eval()
@@ -442,7 +507,7 @@ index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fe
  
              # Initialize GPU stats
              self.gpu_stats[gpu_id] = {
-@@ -483,6 +523,13 @@ class MultiGPUEvalServer:
+@@ -483,6 +525,13 @@ class MultiGPUEvalServer:
                  if len(actual_batch_data) == 1 and isinstance(actual_batch_data[0], list):
                      actual_batch_data = actual_batch_data[0]
  
@@ -456,19 +521,19 @@ index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fe
              # Process batch in thread pool
              result = await loop.run_in_executor(
                  self.executor,
-@@ -498,6 +545,11 @@ class MultiGPUEvalServer:
+@@ -498,6 +547,11 @@ class MultiGPUEvalServer:
                  num_bins,
                  use_frame_steps,
              )
 +            if context_selections is not None:
 +                result["outputs_context"] = {
-+                    "context_match_mode": "object",
++                    "context_match_mode": context_bank.match_mode,
 +                    "selections": context_selections,
 +                }
  
              # Update stats
              processing_time = time.time() - start_time
-@@ -536,6 +588,32 @@ class MultiGPUEvalServer:
+@@ -536,6 +590,32 @@ class MultiGPUEvalServer:
              "pool_size": self.gpu_pool.maxsize,
          }
  
@@ -478,7 +543,7 @@ index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fe
 +        return {
 +            "model_path": self.model_path,
 +            "service_protocol": (
-+                "icon-object-context-v1" if bank is not None
++                f"icon-{bank.match_mode}-context-v1" if bank is not None
 +                else "icon-fixed-context-v1" if self.context_demo is not None
 +                else "robometer-query-v1"
 +            ),
@@ -501,7 +566,7 @@ index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fe
      def shutdown(self):
          """Shutdown the GPU pool and executor."""
          logger.info("Shutting down GPU pool...")
-@@ -637,7 +715,14 @@ def create_app(cfg: EvalServerConfig, multi_gpu_server: MultiGPUEvalServer | Non
+@@ -637,7 +717,14 @@ def create_app(cfg: EvalServerConfig, multi_gpu_server: MultiGPUEvalServer | Non
      num_gpus = getattr(cfg, "num_gpus", None)
      max_workers = getattr(cfg, "max_workers", None)
  
@@ -517,7 +582,7 @@ index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fe
      logger.info(f"Multi-GPU eval server initialized with {multi_gpu_server.num_gpus} GPUs")
  
      @app.post("/evaluate_batch")
-@@ -678,6 +763,7 @@ def create_app(cfg: EvalServerConfig, multi_gpu_server: MultiGPUEvalServer | Non
+@@ -678,6 +765,7 @@ def create_app(cfg: EvalServerConfig, multi_gpu_server: MultiGPUEvalServer | Non
                  "traj_sim_trajectory",
                  "traj_diff_trajectory",
                  "trajectory",
@@ -525,7 +590,7 @@ index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fe
              ],
              convert_embeddings_to_torch=True,
          )
-@@ -704,7 +790,12 @@ def create_app(cfg: EvalServerConfig, multi_gpu_server: MultiGPUEvalServer | Non
+@@ -704,7 +792,12 @@ def create_app(cfg: EvalServerConfig, multi_gpu_server: MultiGPUEvalServer | Non
      def health_check() -> Dict[str, Any]:
          """Health check endpoint."""
          status = multi_gpu_server.get_pool_status()
@@ -539,7 +604,7 @@ index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fe
  
      @app.get("/model_info")
      def get_model_info() -> Dict[str, Any]:
-@@ -779,6 +870,7 @@ def create_app(cfg: EvalServerConfig, multi_gpu_server: MultiGPUEvalServer | Non
+@@ -779,6 +872,7 @@ def create_app(cfg: EvalServerConfig, multi_gpu_server: MultiGPUEvalServer | Non
              model_arch_info = {"error": str(e)}
  
          return {
@@ -547,7 +612,7 @@ index e8003d911f6fbebb56c5afaa9ee1cc71cb0cc1ae..6b322c69ac5df705dadabb386b7591fe
              "model_path": multi_gpu_server.model_path,
              "num_gpus": multi_gpu_server.num_gpus,
              "experiment_config": exp_config_dict,
-@@ -810,6 +902,12 @@ def main(cfg: DictConfig):
+@@ -810,6 +904,12 @@ def main(cfg: DictConfig):
          model_path=eval_cfg.model_path,
          num_gpus=eval_cfg.num_gpus,
          max_workers=eval_cfg.max_workers,

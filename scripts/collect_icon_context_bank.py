@@ -1,9 +1,11 @@
-"""Collect one fresh Motus success per native object variant for ICON context.
+"""Collect fresh Motus successes for an object- or arm-matched ICON bank.
 
-Only the task's supplied training seeds are attempted. Object identity comes
-from the live simulator after reset, never from language, image classification,
-an assumed seed/object mapping or the arm used. Existing fixed demos are not
+Only the task's supplied training seeds are attempted. In default object mode,
+identity comes from the live simulator after reset, never from language, image
+classification, an assumed seed/object mapping or the arm used. Fixed demos are not
 reused because their historical metadata lacks this native object proof.
+Optional ``match_mode: arm`` collects left/right move_can_pot references,
+verifying the native arm against the can's starting world-x coordinate.
 """
 
 from __future__ import annotations
@@ -114,8 +116,13 @@ def read_settings(path: Path) -> dict:
     cfg = yaml.safe_load(path.read_text())
     if not isinstance(cfg, dict) or cfg.get("schema_version") != 1:
         raise ValueError("Collector settings require schema_version1")
-    if cfg.get("task_name") not in {"adjust_bottle", "click_bell"}:
+    match_mode = cfg.get("match_mode", "object")
+    if match_mode not in {"object", "arm"}:
+        raise ValueError("Collector match_mode must be object or arm")
+    if match_mode == "object" and cfg.get("task_name") not in {"adjust_bottle", "click_bell"}:
         raise ValueError("Object-bank collection supports adjust_bottle or click_bell")
+    if match_mode == "arm" and cfg.get("task_name") != "move_can_pot":
+        raise ValueError("Arm-bank collection supports move_can_pot")
     for name in (
         "checkpoint",
         "norm_stats",
@@ -151,6 +158,19 @@ def read_settings(path: Path) -> dict:
             "Context bank must retain the matched Motus H32/execute20/flow5 recipe"
         )
     keys = cfg.get("object_keys")
+    if match_mode == "arm":
+        # Keep the existing manifest/collector field name for compatibility;
+        # its values are native arm identities rather than object asset names.
+        if (
+            not isinstance(keys, list) or len(keys) != 2
+            or not all(isinstance(key, str) for key in keys)
+            or set(keys) != {"left", "right"}
+        ):
+            raise ValueError("Arm keys must cover exactly left and right")
+        if cfg["max_actions"] != 400:
+            raise ValueError("Arm-bank collection must retain the matched400-action cap")
+        cfg["object_keys"] = ["left", "right"]
+        return cfg
     if (
         not isinstance(keys, list)
         or len(keys) != len(set(keys))
@@ -219,12 +239,45 @@ def preflight(cfg: dict, config_path: Path) -> dict:
         },
         "candidate_training_seeds": candidates,
         "allowed_training_seeds": train,
-        "coverage_basis": "complete_native_task_source_catalog; no held-out rollout used",
+        "coverage_basis": (
+            "native_task_get_info_arm_verified_against_reset_can_world_x; train_split_only"
+            if cfg.get("match_mode", "object") == "arm"
+            else "complete_native_task_source_catalog; no held-out rollout used"
+        ),
     }
 
 
-def native_identity(env: Any, expected_keys: set[str]) -> dict:
-    info = env.venv.envs[0].task.get_info()
+def native_identity(
+    env: Any, expected_keys: set[str], match_mode: str = "object", *,
+    initial_object_x: float | None = None,
+) -> dict:
+    task = env.venv.envs[0].task
+    info = task.get_info()
+    if match_mode == "arm":
+        arm = info.get("{a}") if isinstance(info, dict) else None
+        if arm not in {"left", "right"} or arm not in expected_keys:
+            raise ValueError("Live task returned an unrecognized native arm")
+        if initial_object_x is None:
+            initial_object_x = float(task.can.get_pose().p[0])
+        initial_object_x = float(initial_object_x)
+        if not np.isfinite(initial_object_x) or initial_object_x == 0:
+            raise ValueError("Native can reset world-x must be finite and nonzero")
+        expected_arm = "left" if initial_object_x < 0 else "right"
+        if arm != expected_arm:
+            raise ValueError("Native arm differs from the can's reset world-x")
+        if not all(isinstance(info.get(key), str) and info[key] for key in ("{A}", "{B}")):
+            raise ValueError("Native can and pot identities are required")
+        return {
+            "context_object_key": arm,
+            "demonstration_arm": arm,
+            "native_task_info": dict(info),
+            "initial_object_x": initial_object_x,
+            "native_can_identity": info["{B}"],
+            "native_pot_identity": info["{A}"],
+            "actual_scene_seed": int(task.ep_num),
+        }
+    if match_mode != "object":
+        raise ValueError("Collector match_mode must be object or arm")
     if (
         not isinstance(info, dict)
         or not isinstance(info.get("{A}"), str)
@@ -241,7 +294,13 @@ def native_identity(env: Any, expected_keys: set[str]) -> dict:
     }
 
 
-def demo_path(output: Path, key: str) -> Path:
+def demo_path(output: Path, key: str, match_mode: str = "object") -> Path:
+    if match_mode == "arm":
+        if key not in {"left", "right"}:
+            raise ValueError("Unsafe arm context key")
+        return output / key / "demo_000"
+    if match_mode != "object":
+        raise ValueError("Collector match_mode must be object or arm")
     if not re.fullmatch(r"[A-Za-z0-9_]+/base[0-9]+", key):
         raise ValueError("Unsafe object asset key")
     return output / key.rsplit("/", 1)[1] / "demo_000"
@@ -260,7 +319,25 @@ def validate_demo(path: Path, key: str, provenance: dict) -> dict:
     ):
         if metadata.get(name) != expected:
             raise ValueError(f"Invalid object context {name}: {path}")
-    if metadata.get("native_task_info", {}).get("{A}") != key or metadata.get(
+    mode = provenance["collection_config"].get("match_mode", "object")
+    if mode == "arm":
+        native = metadata.get("native_task_info", {})
+        initial_x = metadata.get("initial_object_x")
+        if (
+            metadata.get("context_match_mode") != "arm"
+            or key not in {"left", "right"}
+            or metadata.get("demonstration_arm") != key
+            or native.get("{a}") != key
+            or not isinstance(initial_x, (int, float))
+            or isinstance(initial_x, bool)
+            or not np.isfinite(initial_x)
+            or not (initial_x < 0 if key == "left" else initial_x > 0)
+            or not all(isinstance(native.get(name), str) and native[name] for name in ("{A}", "{B}"))
+            or metadata.get("native_can_identity") != native.get("{B}")
+            or metadata.get("native_pot_identity") != native.get("{A}")
+        ):
+            raise ValueError("Demo arm identity must match native task and reset world-x")
+    elif metadata.get("native_task_info", {}).get("{A}") != key or metadata.get(
         "demonstration_arm"
     ) not in ("left", "right"):
         raise ValueError("Demo object identity must be proved by native task metadata")
@@ -288,7 +365,7 @@ def validate_demo(path: Path, key: str, provenance: dict) -> dict:
 
 
 def bank_entry(output: Path, key: str, metadata: dict) -> dict:
-    path = demo_path(output, key)
+    path = demo_path(output, key, metadata.get("context_match_mode", "object"))
     return {
         "demo_path": str(path.relative_to(output)),
         "context_object_key": key,
@@ -303,7 +380,7 @@ def new_bank(cfg: dict, provenance: dict) -> dict:
     return {
         "schema_version": 1,
         "task_name": cfg["task_name"],
-        "match_mode": "object",
+        "match_mode": cfg.get("match_mode", "object"),
         "created_at_utc": utc_now(),
         "required_object_keys": cfg["object_keys"],
         "coverage_basis": provenance["coverage_basis"],
@@ -318,7 +395,7 @@ def recover_bank(output: Path, cfg: dict, provenance: dict) -> dict:
     bank = json.loads((output / "manifest.json").read_text())
     if (
         bank.get("schema_version") != 1
-        or bank.get("match_mode") != "object"
+        or bank.get("match_mode") != cfg.get("match_mode", "object")
         or bank.get("task_name") != cfg["task_name"]
         or bank.get("collection_provenance") != provenance
         or bank.get("required_object_keys") != cfg["object_keys"]
@@ -329,7 +406,7 @@ def recover_bank(output: Path, cfg: dict, provenance: dict) -> dict:
     if set(bank.get("demos", {})) - set(cfg["object_keys"]):
         raise ValueError("Bank contains an unexpected object key")
     for key in cfg["object_keys"]:
-        path = demo_path(output, key)
+        path = demo_path(output, key, cfg.get("match_mode", "object"))
         if path.exists():
             metadata = validate_demo(path, key, provenance)
             expected = bank_entry(output, key, metadata)
@@ -346,7 +423,8 @@ def publish_demo(
     output: Path, attempt: Any, identity: dict, metadata: dict, provenance: dict
 ) -> dict:
     key = identity["context_object_key"]
-    destination = demo_path(output, key)
+    mode = provenance["collection_config"].get("match_mode", "object")
+    destination = demo_path(output, key, mode)
     if destination.exists():
         raise FileExistsError(f"Object context already exists: {destination}")
     if (
@@ -366,7 +444,7 @@ def publish_demo(
                 **metadata,
                 **identity,
                 "object_key": key,
-                "context_match_mode": "object",
+                "context_match_mode": mode,
                 "bank_collection_provenance": provenance,
             },
             task=provenance["collection_config"]["task_name"],
@@ -409,6 +487,7 @@ def collect(cfg: dict, provenance: dict, *, resume: bool) -> int:
             "stage": "starting",
             "attempts": [],
             "object_keys": cfg["object_keys"],
+            "match_mode": cfg.get("match_mode", "object"),
             "covered": sorted(bank["demos"]),
         }
         history_path = output / "attempts.jsonl"
@@ -505,7 +584,12 @@ def collect(cfg: dict, provenance: dict, *, resume: bool) -> int:
 
                         def predict(obs, env=env, rng=rng):
                             nonlocal identity
-                            identity = native_identity(env, set(cfg["object_keys"]))
+                            # The first callback runs immediately after reset.
+                            # Preserve its starting x while the can subsequently moves.
+                            identity = native_identity(
+                                env, set(cfg["object_keys"]), cfg.get("match_mode", "object"),
+                                initial_object_x=(identity or {}).get("initial_object_x"),
+                            )
                             if identity["context_object_key"] in bank["demos"]:
                                 raise AlreadyCoveredObject
                             with torch.inference_mode():
@@ -523,7 +607,10 @@ def collect(cfg: dict, provenance: dict, *, resume: bool) -> int:
                             max_actions=cfg["max_actions"],
                         )
                         # Read again after capture, while the native scene is live.
-                        identity = native_identity(env, set(cfg["object_keys"]))
+                        identity = native_identity(
+                            env, set(cfg["object_keys"]), cfg.get("match_mode", "object"),
+                            initial_object_x=(identity or {}).get("initial_object_x"),
+                        )
                         record.update(
                             **identity,
                             action_count=attempt.action_count,
@@ -625,6 +712,7 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(
                 {
                     "passed": True,
+                    "match_mode": cfg.get("match_mode", "object"),
                     "object_keys": cfg["object_keys"],
                     "training_candidates": len(provenance["candidate_training_seeds"]),
                     "output": cfg["output"],

@@ -223,12 +223,15 @@ def test_checkpoint_guard_checks_task_path_update_counts_and_head_shapes(tmp_pat
 def fake_supervisor(
     tmp_path, monkeypatch, *, smoke_only=False, task=queue.TASK, penalty_weight=0.1,
     methods=queue.METHODS, low_gpu_memory=False,
+    reward_mode="single_stage", pbrs_beta=queue.PBRS_BETA,
 ):
     instance = object.__new__(queue.QueueSupervisor)
     instance.task = task
     instance.methods = tuple(methods)
     instance.penalty_weight = penalty_weight
     instance.low_gpu_memory = low_gpu_memory
+    instance.reward_mode = reward_mode
+    instance.pbrs_beta = pbrs_beta
     instance.server_kind = None
     instance.out = tmp_path
     instance.run_dir = tmp_path / "queue_run"
@@ -239,6 +242,8 @@ def fake_supervisor(
         "source_model_context_pins": {},
         "fixed_context_demo": {"frames_sha256": "demo"},
         "progress_penalty_weight": penalty_weight,
+        "reward_mode": reward_mode,
+        "pbrs_beta": pbrs_beta,
     }
     instance.preflight = lambda: audit
     calls = []
@@ -261,6 +266,7 @@ def fake_supervisor(
     cfgs = queue.resolved_configs(
         out=tmp_path, task=task, penalty_weight=penalty_weight, methods=methods,
         low_gpu_memory=low_gpu_memory,
+        reward_mode=reward_mode, pbrs_beta=pbrs_beta,
     )
 
     def run_stage(method, stage):
@@ -705,6 +711,76 @@ def test_low_memory_queue_stops_owned_server_when_training_fails(tmp_path, monke
     assert instance.server is None
 
 
+@pytest.mark.parametrize("method", ("icon", "robometer"))
+def test_owned_service_reaps_same_child_after_short_wait_race(tmp_path, monkeypatch, method):
+    instance, calls = fake_supervisor(
+        tmp_path, monkeypatch, methods=(method,), low_gpu_memory=True,
+    )
+    child_pid = 123
+
+    def stop():
+        calls.append((method, "stop"))
+        raise queue.subprocess.TimeoutExpired("owned reward server", 2)
+
+    def wait(*, timeout):
+        assert instance.server is server
+        calls.append((method, "reap", timeout))
+        return 0
+
+    server = SimpleNamespace(pid=child_pid, stop=stop, process=SimpleNamespace(wait=wait))
+
+    def start():
+        calls.append((method, "start"))
+        instance.server_kind = method
+        instance.server = server
+
+    setattr(instance, f"start_{method}", start)
+    seen_sessions = []
+    monkeypatch.setattr(
+        queue.noise, "session_members",
+        lambda pid: seen_sessions.append(pid) or [],
+    )
+    instance._execute_locked()
+    assert calls.index((method, "train")) < calls.index((method, "stop"))
+    assert calls.index((method, "stop")) < calls.index((method, "reap", 30))
+    assert calls.index((method, "reap", 30)) < calls.index((method, "eval"))
+    assert calls.count((method, "stop")) == 1
+    assert seen_sessions == [child_pid]
+    assert instance.server is None
+    assert (tmp_path / "summary.json").exists()
+
+
+@pytest.mark.parametrize("failure", ("reap_timeout", "live_descendants", "stop_error"))
+def test_owned_service_cleanup_does_not_hide_real_shutdown_failure(tmp_path, monkeypatch, failure):
+    instance = queue.QueueSupervisor(queue.parse_args([
+        "--task", "move_can_pot", "--methods", "robometer", "--low-gpu-memory",
+        "--output-root", str(tmp_path),
+    ]))
+    statuses = []
+    instance.status = lambda stage, **kwargs: statuses.append(stage)
+    instance.server_kind = "robometer"
+
+    def stop():
+        if failure == "stop_error":
+            raise RuntimeError("PID identity changed")
+        raise queue.subprocess.TimeoutExpired("owned reward server", 2)
+
+    def wait(*, timeout):
+        assert timeout == 30
+        if failure == "reap_timeout":
+            raise queue.subprocess.TimeoutExpired("owned reward server", timeout)
+        return 0
+
+    server = SimpleNamespace(pid=123, stop=stop, process=SimpleNamespace(wait=wait))
+    instance.server = server
+    monkeypatch.setattr(queue.noise, "session_members", lambda pid: [{"pid": 456}])
+    with pytest.raises((RuntimeError, queue.subprocess.TimeoutExpired)):
+        instance.stop_owned_service()
+    assert instance.server is server
+    assert instance.server_kind == "robometer"
+    assert "robometer_service_stopped" not in statuses
+
+
 def test_low_memory_robometer_uses_gpu0_and_pins_its_own_receipt(tmp_path, monkeypatch):
     instance = queue.QueueSupervisor(queue.parse_args([
         "--task", "move_can_pot", "--methods", "robometer", "--low-gpu-memory",
@@ -813,3 +889,133 @@ def test_offline_robometer_preflight_checks_shards_and_disables_cuda(tmp_path, m
     (model / "part.safetensors").unlink()
     with pytest.raises(RuntimeError, match="shards are missing"):
         queue.offline_robometer_preflight()
+
+
+@pytest.mark.parametrize('method', queue.METHODS)
+@pytest.mark.parametrize('stage', ('smoke', 'train', 'eval'))
+def test_pbrs_recipes_preserve_matched_noise20_learning_settings(tmp_path, method, stage):
+    options = dict(task='move_can_pot', out=tmp_path, low_gpu_memory=True)
+    legacy = queue.resolved_configs(**options)[method][stage]
+    pbrs = queue.resolved_configs(**options, reward_mode='progress_pbrs')[method][stage]
+    if stage != 'eval':
+        assert pbrs['reward']['model'].pop('reward_mode') == 'progress_pbrs'
+        assert pbrs['reward']['model'].pop('pbrs_beta') == 0.3
+        legacy['reward']['model'].pop('reward_mode')
+        # The legacy penalty field has no effect in PBRS; beta is its weight.
+        pbrs['reward']['model'].pop('progress_penalty_weight')
+        legacy['reward']['model'].pop('progress_penalty_weight')
+        assert pbrs['reward']['model']['reward_scale'] == 1
+        assert pbrs['algorithm']['gamma'] == 0.999
+        assert pbrs['algorithm']['bootstrap_type'] == 'standard'
+        assert pbrs['algorithm']['sac_reward_aggregation'] == 'sum'
+        assert pbrs['reward']['env_reward_weight'] == 0
+        assert pbrs['reward']['reward_weight'] == 1
+    else:
+        assert pbrs['reward']['use_reward_model'] is False
+    assert pbrs == legacy
+
+
+def test_pbrs_cli_uses_separate_beta_outputs_and_preserves_legacy_defaults():
+    old = queue.parse_args([])
+    assert old.reward_mode == 'single_stage'
+    assert old.output_root == queue.OUT
+    args = queue.parse_args(['--task', 'move_can_pot', '--reward-mode', 'progress_pbrs',
+                             '--pbrs-beta', '0.6', '--low-gpu-memory'])
+    supervisor = queue.QueueSupervisor(args)
+    assert args.output_root == queue.ROOT / 'outputs/motus_noise20_move_can_pot_progress_pbrs_beta06_lowmem'
+    assert supervisor.state['reward_mode'] == 'progress_pbrs'
+    assert supervisor.state['pbrs_beta'] == 0.6
+    overrides = queue.stage_overrides('icon', 'train', task='move_can_pot',
+                                      reward_mode='progress_pbrs', pbrs_beta=0.6)
+    assert 'reward.model.pbrs_beta=0.6' in overrides
+    assert not any('progress_penalty_weight' in x for x in overrides)
+    assert queue.config_name('icon', task='move_can_pot', reward_mode='progress_pbrs').endswith('_progress_pbrs')
+
+
+@pytest.mark.parametrize('options', [
+    ['--reward-mode', 'progress_pbrs'],
+    ['--task', 'move_can_pot', '--reward-mode', 'progress_pbrs', '--methods', 'simulator'],
+    ['--task', 'move_can_pot', '--reward-mode', 'progress_pbrs', '--pbrs-beta', '-0.1'],
+    ['--task', 'move_can_pot', '--reward-mode', 'progress_pbrs', '--pbrs-beta', 'nan'],
+])
+def test_pbrs_cli_rejects_unsupported_or_invalid_recipes(options):
+    with pytest.raises(SystemExit):
+        queue.parse_args(options)
+
+
+def test_pbrs_config_guard_cannot_accept_single_stage_or_different_beta(tmp_path):
+    cfg = queue.resolved_configs(task='move_can_pot', out=tmp_path, reward_mode='progress_pbrs')['icon']['train']
+    for key, wrong in [('reward_mode', 'single_stage'), ('pbrs_beta', 1.0)]:
+        invalid = copy.deepcopy(cfg)
+        invalid['reward']['model'][key] = wrong
+        with pytest.raises(RuntimeError, match=key):
+            queue.verify_config(invalid, 'icon', 'train', task='move_can_pot', out=tmp_path,
+                                reward_mode='progress_pbrs')
+
+
+@pytest.mark.parametrize('bootstrap,native', [(True, 0.0), (False, 0.0), (False, 1.0)])
+def test_pbrs_sidecar_guard_checks_critic_matched_formula(tmp_path, bootstrap, native):
+    path = tmp_path / 'video/train/seed_1/0.json'
+    path.parent.mkdir(parents=True)
+    before, after, beta, discount = 0.6, 0.4, 0.3, 0.999 ** 20
+    value = native + beta * (discount * bootstrap * after - before)
+    score = dict(valid=True, reward_mode='progress_pbrs', previous_progress=before,
+                 progress=after, native_reward=native, discount=discount,
+                 bootstrap_mask=bootstrap, pbrs_beta=beta, reward=value)
+    path.write_text(json.dumps({'scores': [dict(valid=False), score]}))
+    proof = queue.reward_trace_proof(tmp_path, reward_mode='progress_pbrs')
+    assert proof['valid_chunks'] == 1
+    assert proof['pbrs_beta'] == 0.3
+    # Regression: negative shaping is retained, terminal after-potential removed.
+    assert value - native < 0
+    score['reward'] = native + beta * (after - before)
+    path.write_text(json.dumps({'scores': [score]}))
+    with pytest.raises(RuntimeError, match='progress_pbrs'):
+        queue.reward_trace_proof(tmp_path, reward_mode='progress_pbrs')
+
+
+def test_pbrs_queue_runs_both_fresh_training_evaluations_and_records_mode(tmp_path, monkeypatch):
+    instance, calls = fake_supervisor(tmp_path, monkeypatch, task='move_can_pot',
+                                     low_gpu_memory=True, reward_mode='progress_pbrs', pbrs_beta=0.6)
+    instance._execute_locked()
+    stages = [item for item in calls if item[0] in queue.METHODS and item[1] in {'smoke', 'train', 'eval'}]
+    assert stages == [(method, stage) for method in queue.METHODS for stage in ('smoke', 'train', 'eval')]
+    for path in [tmp_path / 'summary.json', instance.run_dir / 'launch.json',
+                 instance.run_dir / 'experiment_manifest.json']:
+        metadata = json.loads(path.read_text())
+        assert metadata['reward_mode'] == 'progress_pbrs'
+        assert metadata['pbrs_beta'] == 0.6
+
+
+def test_pbrs_trace_checks_complete_episode_identity_with_interleaved_envs_and_padding(tmp_path):
+    path = tmp_path / 'video/train/seed_1/0.json'
+    path.parent.mkdir(parents=True)
+    discount, beta = 0.999 ** 20, 0.3
+    scores = []
+    # env 1 succeeds; env 2 times out with bootstrapping; env 3 is incomplete.
+    for env_id, trajectory, masks, rewards, done in [
+        (1, [0.2, 0.6, 0.4, 0.9], [True, True, False], [0., 0., 1.], True),
+        (2, [0.7, 0.4, 0.3], [True, True], [0., 0.], True),
+        (3, [0.5, 0.6], [True], [0.], False),
+    ]:
+        for step, (before, after, mask, native) in enumerate(zip(trajectory, trajectory[1:], masks, rewards)):
+            scores.append(dict(valid=True, env_id=env_id, episode_start=step == 0,
+                               done=done and step == len(masks)-1, reward_mode='progress_pbrs',
+                               previous_progress=before, progress=after, bootstrap_mask=mask,
+                               native_reward=native, discount=discount, pbrs_beta=beta,
+                               reward=native + beta * (discount * mask * after - before),
+                               chunk_index=step+1))
+    scores.sort(key=lambda score: score['chunk_index'])
+    scores.append(dict(valid=False, env_id=1))
+    path.write_text(json.dumps(dict(scores=scores)))
+    proof = queue.reward_trace_proof(tmp_path, reward_mode='progress_pbrs')
+    assert proof['closed_episodes_checked'] == 1
+    assert proof['max_discounted_identity_error'] < 1e-12
+    assert proof['valid_chunks'] == 6
+    # Each individual formula can be right while the next state potential is
+    # wrong; continuity is necessary for the discounted episode identity.
+    scores[-2]['previous_progress'] += 0.1
+    scores[-2]['reward'] -= beta * 0.1
+    path.write_text(json.dumps(dict(scores=scores)))
+    with pytest.raises(RuntimeError, match='not reused'):
+        queue.reward_trace_proof(tmp_path, reward_mode='progress_pbrs')

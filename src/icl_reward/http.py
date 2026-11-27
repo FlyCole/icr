@@ -63,13 +63,19 @@ class RobometerClient:
         server_url: str,
         connect_timeout_s: float = 5.0,
         read_timeout_s: float = 120.0,
+        max_request_batch_size: int | None = None,
     ) -> None:
         if not server_url.startswith(("http://", "https://")):
             raise ValueError("server_url must start with http:// or https://")
         if connect_timeout_s <= 0 or read_timeout_s <= 0:
             raise ValueError("HTTP connect/read timeouts must be positive")
+        if max_request_batch_size is not None and (
+            type(max_request_batch_size) is not int or max_request_batch_size < 1
+        ):
+            raise ValueError("max_request_batch_size must be a positive integer or None")
         self.url = server_url.rstrip("/") + "/evaluate_batch_npy"
         self.timeout = (connect_timeout_s, read_timeout_s)
+        self.max_request_batch_size = max_request_batch_size
         self.session = requests.Session()
 
     def close(self) -> None:
@@ -80,6 +86,8 @@ class RobometerClient:
 
         Robometer stacks its per-frame prediction heads, so different frame
         counts must use separate requests rather than synthetic padded frames.
+        An optional request limit bounds GPU inference batches independently
+        of simulator concurrency, without changing any episode's frames.
         """
         if not samples:
             return []
@@ -91,9 +99,12 @@ class RobometerClient:
             groups.setdefault(frames.shape, []).append((index, sample))
         predictions: list[ProgressPrediction | None] = [None] * len(samples)
         for group in groups.values():
-            batch = self._predict_batch([sample for _, sample in group])
-            for (index, _), prediction in zip(group, batch, strict=True):
-                predictions[index] = prediction
+            limit = self.max_request_batch_size or len(group)
+            for start in range(0, len(group), limit):
+                request = group[start : start + limit]
+                batch = self._predict_batch([sample for _, sample in request])
+                for (index, _), prediction in zip(request, batch, strict=True):
+                    predictions[index] = prediction
         return cast(list[ProgressPrediction], predictions)
 
     def _predict_batch(self, samples: list[ProgressSample]) -> list[ProgressPrediction]:
@@ -145,12 +156,16 @@ class RobometerClient:
             result, [len(sample.frames) for sample in samples]
         )
         for sample, prediction in zip(samples, predictions, strict=True):
+            if sample.context_object_key is not None:
+                expected_mode = "arm" if sample.context_object_key in {"left", "right"} else "object"
+                if (result.get("outputs_context") or {}).get("context_match_mode") != expected_mode:
+                    raise RuntimeError("ICON must confirm the requested context match mode")
             if sample.context_object_key is not None and (
                 prediction.context_object_key != sample.context_object_key
                 or prediction.context_demo_sha256 is None
             ):
                 raise RuntimeError(
-                    "ICON must confirm the requested object-matched context: "
+                    "ICON must confirm the requested matched context: "
                     f"requested {sample.context_object_key!r}, "
                     f"received {prediction.context_object_key!r}"
                 )
@@ -169,10 +184,10 @@ class RobometerClient:
             if context is not None:
                 selections = context["selections"]
                 if (
-                    context.get("context_match_mode") != "object"
+                    context.get("context_match_mode") not in {"object", "arm"}
                     or len(selections) != count
                 ):
-                    raise ValueError("Expected one object-context selection per sample")
+                    raise ValueError("Expected one matched-context selection per sample")
             if len(progress) != count or (
                 success is not None and len(success) != count
             ):
@@ -225,6 +240,8 @@ class RobometerClient:
                         )
                     ):
                         raise ValueError("Invalid object-context identity")
+                    if context.get("context_match_mode") == "arm" and object_key not in {"left", "right"}:
+                        raise ValueError("Arm context identity must be left or right")
                 predictions.append(
                     ProgressPrediction(scores, success_scores, object_key, demo_sha)
                 )

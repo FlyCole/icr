@@ -1,0 +1,128 @@
+{
+  "status": "healthy",
+  "available_gpus": 1,
+  "total_gpus": 1,
+  "model_path": "/home/yifei/icr/checkpoints/ICON-4B-inference",
+  "service_protocol": "icon-arm-context-v1",
+  "context_match_mode": "arm",
+  "conditioning": {
+    "conditioning_mode": "language_context",
+    "context_frames": 8,
+    "add_context_progress_tokens": true,
+    "use_multi_image": true,
+    "use_per_frame_progress_token": true,
+    "include_language_with_context": true,
+    "language_condition_dropout_prob": 0.0,
+    "context_condition_dropout_prob": 0.0,
+    "base_model_id": "/home/yifei/icr/checkpoints/Qwen3-VL-4B-Instruct"
+  },
+  "context_demo": null,
+  "context_demo_bank": {
+    "schema_version": 1,
+    "match_mode": "arm",
+    "task_name": "move_can_pot",
+    "manifest_path": "/home/yifei/icr/data/context_demos/motus/move_can_pot/arm_bank/manifest.json",
+    "manifest_sha256": "101b8d81ad4e0d3157b83baf84ac14128b7506ab82923dfadf909f609db18bc5",
+    "object_keys": [
+      "left",
+      "right"
+    ],
+    "demos": {
+      "left": {
+        "frames_path": "/home/yifei/icr/data/context_demos/motus/move_can_pot/arm_bank/left/demo_000/frames.npy",
+        "frames_sha256": "7ab95af10139dfce6d31648bc2ef99b409537c35ce6513d70f6937d9b5ea58c2",
+        "metadata_sha256": "7fded1d05c847945c7c4b25526fddce3b127e8053d611818952341edfa4e0d2c",
+        "task_name": "move_can_pot",
+        "task_instruction": "Grab the medium sauce can, shift it, and place it close to the rounded pot with curved handles",
+        "split": "train",
+        "seed": 100000,
+        "actual_scene_seed": 100000,
+        "policy_checkpoint": "/media/yifei/workspace_nvme/icr_motus/checkpoints/Motus-Pi05-RoboTwin2",
+        "camera": "head",
+        "simulator_success": true,
+        "source_frame_count": 119,
+        "frame_count": 8,
+        "selected_indices": [
+          0,
+          17,
+          34,
+          51,
+          67,
+          84,
+          101,
+          118
+        ],
+        "context_object_key": "left",
+        "demonstration_arm": "left",
+        "native_task_info": {
+          "{A}": "060_kitchenpot/base2",
+          "{B}": "105_sauce-can/base4",
+          "{a}": "left"
+        },
+        "initial_object_x": -0.29294729232788086
+      },
+      "right": {
+        "frames_path": "/home/yifei/icr/data/context_demos/motus/move_can_pot/arm_bank/right/demo_000/frames.npy",
+        "frames_sha256": "331da8347e9744ffb26930709fc63516fb129c41c480f07cc3bcaf91e2ccd8ed",
+        "metadata_sha256": "1fde8b96cc714e822f3f7ca2878262cda458d12fb67c947af320f18f67f80067",
+        "task_name": "move_can_pot",
+        "task_instruction": "Take the sauce can with flat bottom using the right arm, set it next to the kitchenpot with two sturdy blue handles",
+        "split": "train",
+        "seed": 100054,
+        "actual_scene_seed": 100054,
+        "policy_checkpoint": "/media/yifei/workspace_nvme/icr_motus/checkpoints/Motus-Pi05-RoboTwin2",
+        "camera": "head",
+        "simulator_success": true,
+        "source_frame_count": 183,
+        "frame_count": 8,
+        "selected_indices": [
+          0,
+          26,
+          52,
+          78,
+          104,
+          130,
+          156,
+          182
+        ],
+        "context_object_key": "right",
+        "demonstration_arm": "right",
+        "native_task_info": {
+          "{A}": "060_kitchenpot/base3",
+          "{B}": "105_sauce-can/base5",
+          "{a}": "right"
+        },
+        "initial_object_x": 0.28524503111839294
+      }
+    },
+    "arm_keys": [
+      "left",
+      "right"
+    ]
+  },
+  "context_kv_cache": {
+    "enabled": true,
+    "implementation": "qwen3-vl-fixed-context-kv-v1",
+    "max_entries": 8,
+    "max_bytes": 1073741824,
+    "replicas": {
+      "0": {
+        "enabled": true,
+        "implementation": "qwen3-vl-fixed-context-kv-v1",
+        "max_entries": 8,
+        "max_bytes": 1073741824,
+        "entries": 0,
+        "bytes": 0,
+        "requests": 0,
+        "hits": 0,
+        "misses": 0,
+        "prefill_batches": 0,
+        "evictions": 0,
+        "invalidations": 0,
+        "fallbacks": 0,
+        "oversized_entries": 0,
+        "fallback_reasons": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "status": "healthy",
+  "available_gpus": 1,
+  "total_gpus": 1,
+  "model_path": "/home/yifei/icr/checkpoints/ICON-4B-inference",
+  "service_protocol": "icon-arm-context-v1",
+  "context_match_mode": "arm",
+  "conditioning": {
+    "conditioning_mode": "language_context",
+    "context_frames": 8,
+    "add_context_progress_tokens": true,
+    "use_multi_image": true,
+    "use_per_frame_progress_token": true,
+    "include_language_with_context": true,
+    "language_condition_dropout_prob": 0.0,
+    "context_condition_dropout_prob": 0.0,
+    "base_model_id": "/home/yifei/icr/checkpoints/Qwen3-VL-4B-Instruct"
+  },
+  "context_demo": null,
+  "context_demo_bank": {
+    "schema_version": 1,
+    "match_mode": "arm",
+    "task_name": "shake_bottle",
+    "manifest_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/inputs/contexts/shake_bottle/manifest.json",
+    "manifest_sha256": "5127f6d1c4de205865b5605739d16714efeeb7773d7d495db41d9280c75bb820",
+    "object_keys": [
+      "left",
+      "right"
+    ],
+    "demos": {
+      "left": {
+        "frames_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/inputs/contexts/shake_bottle/left/demo_000/frames.npy",
+        "frames_sha256": "7e1589d10b29bcda6d9771c2f69115ac3908026de912f8fc09638ae91e7aa991",
+        "metadata_sha256": "86993a13b021b842f69f8bd3f427ba12c26eecba15097c821c40e520a85da494",
+        "task_name": "shake_bottle",
+        "task_instruction": "Lift the white bottle with blue accents and shake it gently.",
+        "split": "train",
+        "seed": 100001,
+        "actual_scene_seed": 100001,
+        "policy_checkpoint": "/home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2",
+        "camera": "head",
+        "simulator_success": true,
+        "source_frame_count": 99,
+        "frame_count": 8,
+        "selected_indices": [
+          0,
+          14,
+          28,
+          42,
+          56,
+          70,
+          84,
+          98
+        ],
+        "context_object_key": "left",
+        "demonstration_arm": "left",
+        "native_task_info": {
+          "{A}": "001_bottle/base14",
+          "{a}": "left"
+        }
+      },
+      "right": {
+        "frames_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/inputs/contexts/shake_bottle/right/demo_000/frames.npy",
+        "frames_sha256": "fad8d11a9dd2693db9faf52f917e80d5b83853ed8029671367fc17ef42e4e471",
+        "metadata_sha256": "8054af9308bd436c381e6e61c39a754e3cc4ce1c73821e7fbcdc0ecb39c8b444",
+        "task_name": "shake_bottle",
+        "task_instruction": "Grasp the bottle with white cap with the right arm and shake it.",
+        "split": "train",
+        "seed": 100000,
+        "actual_scene_seed": 100000,
+        "policy_checkpoint": "/home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2",
+        "camera": "head",
+        "simulator_success": true,
+        "source_frame_count": 97,
+        "frame_count": 8,
+        "selected_indices": [
+          0,
+          14,
+          27,
+          41,
+          55,
+          69,
+          82,
+          96
+        ],
+        "context_object_key": "right",
+        "demonstration_arm": "right",
+        "native_task_info": {
+          "{A}": "001_bottle/base3",
+          "{a}": "right"
+        }
+      }
+    },
+    "arm_keys": [
+      "left",
+      "right"
+    ]
+  },
+  "context_kv_cache": {
+    "enabled": true,
+    "implementation": "qwen3-vl-fixed-context-kv-v1",
+    "max_entries": 8,
+    "max_bytes": 1073741824,
+    "replicas": {
+      "0": {
+        "enabled": true,
+        "implementation": "qwen3-vl-fixed-context-kv-v1",
+        "max_entries": 8,
+        "max_bytes": 1073741824,
+        "entries": 0,
+        "bytes": 0,
+        "requests": 0,
+        "hits": 0,
+        "misses": 0,
+        "prefill_batches": 0,
+        "evictions": 0,
+        "invalidations": 0,
+        "fallbacks": 0,
+        "oversized_entries": 0,
+        "fallback_reasons": {}
+      }
+    }
+  }
+}

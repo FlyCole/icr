@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "base_commit": "207329a53139200c7220212b696fc7aa10b21c22",
+  "deployment": "pending; current production queue unchanged",
+  "base_files": {
+    "src/icl_reward/http.py": "5dc6d77fa046c2f04a50354be7f7961caf86f6e9513712afa52a054ca896406a",
+    "src/icl_reward/rlinf_reward.py": "3c85ef70b2cba07d1967073e6176ff638e7840c57d2855ab28732a5e40bcf496",
+    "tests/test_context_preprocessing_cache.py": null,
+    "tests/test_reward_history_sampling.py": null,
+    "third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py": null,
+    "third_party/robometer_v2/robometer/data/collators/rbm_heads.py": "6d7b83bbc39e772109b91dd6669d31ee2c5b6e658a4ef607356573d8fb2db765"
+  },
+  "candidate_files": {
+    "src/icl_reward/http.py": "5bbd1452d03ef19e7ca3783a8461c6dedf1e3b871701efb867f97489fa15ba79",
+    "src/icl_reward/rlinf_reward.py": "0cc8191f8fcfa5605c25df2970d20d191f308ae8833aecd7d15c27d6387dc84d",
+    "tests/test_context_preprocessing_cache.py": "af19b77c115bd6fbc1bb1225209306c74a2ad257bca301b1e139e841baa9007d",
+    "tests/test_reward_history_sampling.py": "7a56ca46831f5bff15d478c7bb833b68f67a8fe110e50080c246dff823d9bc8c",
+    "third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py": "753d6add0946c51cbba95a13d2ea0ef69bcc5449610837d14ee095bc7c6597ce",
+    "third_party/robometer_v2/robometer/data/collators/rbm_heads.py": "1b198fc2c53c9b4c3a4a29c305449743e8a4e050a44ea3c7c44e32873ad20943"
+  },
+  "patch_sha256": "d4ea2a7bb6ea00f1363292c393f936235d2bbd5c764125d03d971af46a53be2f"
+}

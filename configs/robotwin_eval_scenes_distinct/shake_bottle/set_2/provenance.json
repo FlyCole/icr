@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "task": "shake_bottle",
+  "set_id": 2,
+  "episodes": 150,
+  "held_out_sha256": "794b8525775096f381b3771d471ae685b6d8a8102693268857e5f9a1dfd33877",
+  "provenance": "native_expert_verified",
+  "actual_seed_overrides": {},
+  "candidate_sha256": "90a2d0835ecf9ab2eb87753333395c3e0b6f8a35efc531e4ff937b1b4dce109a",
+  "training_sha256": "88931ff9c5dede63e1b2786ba90bb81d1d2f79b06619e5026b52dd49c324bae6",
+  "validator_sha256": "ac069515c4979e34ac374d4918d3cefc4de5931c7595e5a706e8ec4d2344b8e5",
+  "validation_receipt_sha256": "2986eb0b0a4d3229f9eb007ae557864a9dec016a9d4d02f2b98d0b8ec19277a5",
+  "candidate_stream": 1
+}

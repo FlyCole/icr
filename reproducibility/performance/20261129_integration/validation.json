@@ -1,0 +1,231 @@
+{
+  "scope": "Real eight-env Motus/PBRS/SAC integration; two collections per case; diagnostic readiness1, not policy evaluation",
+  "passed": true,
+  "output_root": "/home/yifei/icr/outputs/experiments/motus_50tasks/integration_overlap_replicas_20261129_retry2",
+  "source_summary_sha256": "6cc8b4f7143cb028a9da0557eda32dcb2c8f5526f6952f3cdc0f5ddb50716327",
+  "original_queue_stage": "stopped",
+  "cases": [
+    {
+      "case": "icon_baseline",
+      "passed": true,
+      "attempts": 16,
+      "valid_actions": 7955,
+      "valid_chunks": 399,
+      "collection_seconds": 191.9212646484375,
+      "sac_phase_seconds": 15.00410795211792,
+      "sync_seconds": 10.799432754516602,
+      "two_iteration_phase_seconds": 217.72480535507202,
+      "sampled_peak_gpu_memory_MiB": {
+        "0": 59830,
+        "1": 52707
+      },
+      "optimizer_steps_per_rank": {
+        "critic": 40,
+        "actor": 20
+      },
+      "native_resets": 4,
+      "prefetched_resets_per_rank": 0,
+      "reset_overlap": [],
+      "reward_validation": {
+        "passed": true,
+        "sidecars": 4,
+        "valid_chunks": 399,
+        "formula": "native_reward + beta * (discount * bootstrap_mask * progress - previous_progress)",
+        "reward_mode": "progress_pbrs",
+        "pbrs_beta": 0.3,
+        "closed_episodes_checked": 5,
+        "max_discounted_identity_error": 2.4699764617072337e-08
+      },
+      "context_routing": {
+        "passed": true,
+        "scored_chunks_per_arm": {
+          "right": 266,
+          "left": 133
+        },
+        "all_observed_routes_match_demo_hash": true
+      },
+      "max_concurrent_reward_requests": 1,
+      "checkpoint_replicas_identical": true,
+      "checkpoint_removed": true,
+      "replay_removed": true,
+      "configuration_sha256": "ca5fdf9b4763406a7cdc1736af8368d971787005c9301699b406b6ce9036ce78",
+      "source_pins_sha256": "872b48cc48228c24cbc6e10ed62d3c3aa3e44342221042dc5ee9b8056557ea1d"
+    },
+    {
+      "case": "icon_combined",
+      "passed": true,
+      "attempts": 16,
+      "valid_actions": 7494,
+      "valid_chunks": 377,
+      "collection_seconds": 158.63118743896484,
+      "sac_phase_seconds": 18.21798610687256,
+      "sync_seconds": 10.760974884033203,
+      "two_iteration_phase_seconds": 187.6101484298706,
+      "sampled_peak_gpu_memory_MiB": {
+        "0": 59858,
+        "1": 63733
+      },
+      "optimizer_steps_per_rank": {
+        "critic": 40,
+        "actor": 20
+      },
+      "native_resets": 4,
+      "prefetched_resets_per_rank": 1,
+      "reset_overlap": [
+        {
+          "rank": 0,
+          "reset_actor_phase_intersection_seconds": 6.736644506454468,
+          "reset_host_optimizer_intersection_seconds": 0.03607034683227539
+        },
+        {
+          "rank": 1,
+          "reset_actor_phase_intersection_seconds": 6.797985792160034,
+          "reset_host_optimizer_intersection_seconds": 0.039064884185791016
+        }
+      ],
+      "reward_validation": {
+        "passed": true,
+        "sidecars": 4,
+        "valid_chunks": 377,
+        "formula": "native_reward + beta * (discount * bootstrap_mask * progress - previous_progress)",
+        "reward_mode": "progress_pbrs",
+        "pbrs_beta": 0.3,
+        "closed_episodes_checked": 7,
+        "max_discounted_identity_error": 1.5813641912544758e-08
+      },
+      "context_routing": {
+        "passed": true,
+        "scored_chunks_per_arm": {
+          "right": 247,
+          "left": 130
+        },
+        "all_observed_routes_match_demo_hash": true
+      },
+      "max_concurrent_reward_requests": 2,
+      "checkpoint_replicas_identical": true,
+      "checkpoint_removed": true,
+      "replay_removed": true,
+      "configuration_sha256": "6c401b61144cbf9a863cc0b90ce3c7a32d1152be1bfb24f34f7dd4ec1bd27513",
+      "source_pins_sha256": "6bfeb305b1adcfa21d48a73a12e876511e1c2b5e229f8f7663a35f128b66f07a"
+    },
+    {
+      "case": "robometer_baseline",
+      "passed": true,
+      "attempts": 16,
+      "valid_actions": 7809,
+      "valid_chunks": 392,
+      "collection_seconds": 179.08275604248047,
+      "sac_phase_seconds": 14.832904815673828,
+      "sync_seconds": 10.757067680358887,
+      "two_iteration_phase_seconds": 204.67272853851318,
+      "sampled_peak_gpu_memory_MiB": {
+        "0": 58678,
+        "1": 52644
+      },
+      "optimizer_steps_per_rank": {
+        "critic": 40,
+        "actor": 20
+      },
+      "native_resets": 4,
+      "prefetched_resets_per_rank": 0,
+      "reset_overlap": [],
+      "reward_validation": {
+        "passed": true,
+        "sidecars": 4,
+        "valid_chunks": 392,
+        "formula": "native_reward + beta * (discount * bootstrap_mask * progress - previous_progress)",
+        "reward_mode": "progress_pbrs",
+        "pbrs_beta": 0.3,
+        "closed_episodes_checked": 5,
+        "max_discounted_identity_error": 1.852594243983985e-08
+      },
+      "context_routing": null,
+      "max_concurrent_reward_requests": 1,
+      "checkpoint_replicas_identical": true,
+      "checkpoint_removed": true,
+      "replay_removed": true,
+      "configuration_sha256": "e06d6ae3132cae8b63a9ceb40c188c1448d9d87194f5dcdf7d8c99fbf5abd5a2",
+      "source_pins_sha256": "589bc8cdb81aaab4dd471a1acb41542e9acd726c0e83dae190bb57100b12e5cf"
+    },
+    {
+      "case": "robometer_combined",
+      "passed": true,
+      "attempts": 16,
+      "valid_actions": 8248,
+      "valid_chunks": 414,
+      "collection_seconds": 160.90962982177734,
+      "sac_phase_seconds": 18.561882972717285,
+      "sync_seconds": 10.818288326263428,
+      "two_iteration_phase_seconds": 190.28980112075806,
+      "sampled_peak_gpu_memory_MiB": {
+        "0": 58676,
+        "1": 62621
+      },
+      "optimizer_steps_per_rank": {
+        "critic": 40,
+        "actor": 20
+      },
+      "native_resets": 4,
+      "prefetched_resets_per_rank": 1,
+      "reset_overlap": [
+        {
+          "rank": 0,
+          "reset_actor_phase_intersection_seconds": 6.680140495300293,
+          "reset_host_optimizer_intersection_seconds": 0.0379335880279541
+        },
+        {
+          "rank": 1,
+          "reset_actor_phase_intersection_seconds": 6.689598560333252,
+          "reset_host_optimizer_intersection_seconds": 0.038767337799072266
+        }
+      ],
+      "reward_validation": {
+        "passed": true,
+        "sidecars": 4,
+        "valid_chunks": 414,
+        "formula": "native_reward + beta * (discount * bootstrap_mask * progress - previous_progress)",
+        "reward_mode": "progress_pbrs",
+        "pbrs_beta": 0.3,
+        "closed_episodes_checked": 4,
+        "max_discounted_identity_error": 1.7840178570538434e-08
+      },
+      "context_routing": null,
+      "max_concurrent_reward_requests": 2,
+      "checkpoint_replicas_identical": true,
+      "checkpoint_removed": true,
+      "replay_removed": true,
+      "configuration_sha256": "63bf1de377d8f5b7151e0c74f19d18ab03d0db785482bcc4f23005e417d4382f",
+      "source_pins_sha256": "93421c1dd57e03011dacda61a0f51b8891d0fec1bc9fc8955b92ca36bcbd7b6b"
+    }
+  ],
+  "comparisons": {
+    "icon": {
+      "bitwise_equal": false,
+      "tensors_compared": 1886,
+      "difference_count": 2756,
+      "note": "Real stochastic/GPU training parity is measured, not assumed; original rank-equality/counter proofs are mandatory.",
+      "reset_scene_inputs_equal": true,
+      "first_chunk_hashes_equal": false,
+      "initial_collection_reset_inputs_equal": true,
+      "initial_collection_first_chunks_equal": false
+    },
+    "robometer": {
+      "bitwise_equal": false,
+      "tensors_compared": 1886,
+      "difference_count": 2756,
+      "note": "Real stochastic/GPU training parity is measured, not assumed; original rank-equality/counter proofs are mandatory.",
+      "reset_scene_inputs_equal": true,
+      "first_chunk_hashes_equal": false,
+      "initial_collection_reset_inputs_equal": true,
+      "initial_collection_first_chunks_equal": false
+    }
+  },
+  "timing_limit": "Phase sums exclude pre-collection process/service startup and final save. Cold context caches are INCLUDED in collection1. Different stochastic actions/workloads prevent a strict same-trajectory speedup claim.",
+  "memory_limit": "Whole-machine memory, including desktop; 500ms samples restricted to each case first/last run/gpu_samples.jsonl timestamps.",
+  "default_options_unchanged": {
+    "overlap_env_bootstrap": false,
+    "reward_replicas": 1,
+    "request_batch_size": 2
+  },
+  "seeding_gap": "Fresh DSRL head initialization and default rollout Torch RNG are not fixed by actor.seed; first actions differ before learning."
+}

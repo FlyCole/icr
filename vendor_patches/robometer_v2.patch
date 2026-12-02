@@ -82,6 +82,360 @@ index 515d133c569fae3131bb05b4f140b2116e3d546d..e97ec4c8981b9e06ccec2e1ef247b792
  
  
  @dataclass
+diff --git a/robometer/data/collators/context_preprocessing_cache.py b/robometer/data/collators/context_preprocessing_cache.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee7bb4be8d80d4c37e5528549bd92c828750cc03
+--- /dev/null
++++ b/robometer/data/collators/context_preprocessing_cache.py
+@@ -0,0 +1,230 @@
++"""Bounded, inference-only CPU preprocessing of selected ICON reference images.
++
++The original Qwen processor still expands/tokenizes every current prompt. Only
++deterministic image operations are reused. Keys include a snapshot of raw RGB
++bytes as well as the selected demonstration identity; a stale claimed SHA cannot
++cause reuse after an input mutation. No model/GPU tensors are cached here.
++"""
++from collections import Counter, OrderedDict
++import copy
++from dataclasses import dataclass, field
++import hashlib
++import json
++import threading
++
++import numpy as np
++from PIL import Image
++import torch
++from qwen_vl_utils import process_vision_info
++
++
++class UnsupportedContextPreprocessing(ValueError):
++    pass
++
++
++def _signature(value):
++    return json.dumps(value, sort_keys=True, default=str, separators=(",", ":"))
++
++
++@dataclass
++class _Context:
++    key: str
++    source_images: tuple
++    source_nbytes: int
++    processor_identity: tuple
++    vision_images: tuple | None = None
++    vision_signature: str | None = None
++    tensors: dict = field(default_factory=dict)
++
++    @property
++    def nbytes(self):
++        return (self.source_nbytes
++                + sum(image.width * image.height * 3 for image in self.vision_images or ())
++                + sum(v.numel() * v.element_size() for encoded in self.tensors.values() for v in encoded.values()))
++
++
++class _ImageProcessorResult:
++    """Private processor adapter; never installed on a shared processor."""
++    def __init__(self, original, callback):
++        self.original, self.callback = original, callback
++
++    def __getattr__(self, name):
++        return getattr(self.original, name)
++
++    def __call__(self, images=None, **kwargs):
++        return self.callback(images, kwargs)
++
++
++class ContextImagePreprocessingCache:
++    def __init__(self, max_entries=8, max_bytes=256 * 1024**2):
++        if max_entries < 1 or max_bytes < 1:
++            raise ValueError("Context preprocessing limits must be positive")
++        self.max_entries, self.max_bytes = int(max_entries), int(max_bytes)
++        self._entries, self._stats = OrderedDict(), Counter()
++        self._identity = None
++        self._lock = threading.RLock()
++
++    def __deepcopy__(self, memo):
++        result = type(self)(self.max_entries, self.max_bytes)
++        memo[id(self)] = result
++        return result
++
++    def clear(self, reset_stats=False):
++        with self._lock:
++            self._entries.clear()
++            self._identity = None
++            if reset_stats:
++                self._stats.clear()
++
++    def info(self):
++        with self._lock:
++            return {"implementation": "qwen3-selected-context-preprocessing-v1",
++                    "entries": len(self._entries), "bytes": sum(e.nbytes for e in self._entries.values()),
++                    "max_entries": self.max_entries, "max_bytes": self.max_bytes, **dict(self._stats)}
++
++    @staticmethod
++    def supported(processor):
++        return (type(processor).__name__ == "Qwen3VLProcessor"
++                and type(processor.image_processor).__name__ == "Qwen2VLImageProcessorFast")
++
++    def _check_identity(self, image_processor):
++        identity = (id(image_processor), type(image_processor), _signature(image_processor.to_dict()))
++        if self._identity is not None and self._identity != identity:
++            self._entries.clear()
++            self._stats["invalidations"] += 1
++        self._identity = identity
++
++    def _bound(self):
++        while self._entries and (len(self._entries) > self.max_entries
++                or sum(e.nbytes for e in self._entries.values()) > self.max_bytes):
++            self._entries.popitem(last=False)
++            self._stats["evictions"] += 1
++
++    def context(self, trajectory, image_processor):
++        frames = trajectory.frames
++        if (not isinstance(frames, np.ndarray) or frames.dtype != np.uint8
++                or frames.ndim != 4 or frames.shape[-1] != 3 or not len(frames)):
++            self._stats["unsupported_context"] += 1
++            return None
++        # Snapshot before hashing/conversion: caller mutations cannot alter an
++        # already stored reference or race its claimed provenance identity.
++        raw = frames.tobytes(order="C")
++        metadata = trajectory.metadata or {}
++        identity = (trajectory.id, trajectory.task, metadata.get("context_demo_sha256"),
++                    metadata.get("context_object_key"), metadata.get("demonstration_arm"), frames.shape)
++        digest = hashlib.sha256(_signature(identity).encode() + raw).hexdigest()
++        with self._lock:
++            self._check_identity(image_processor)
++            entry = self._entries.get(digest)
++            if entry is None:
++                snapshot = np.frombuffer(raw, dtype=np.uint8).reshape(frames.shape)
++                images = tuple(Image.fromarray(frame).copy() for frame in snapshot)
++                entry = _Context(digest, images, len(raw), self._identity)
++                self._entries[digest] = entry
++                self._stats["context_misses"] += 1
++                self._bound()
++            else:
++                self._entries.move_to_end(digest)
++                self._stats["context_hits"] += 1
++            # Conversation builders may mutate PIL images. Cached originals are
++            # private and immutable by convention; only copies leave this method.
++            return entry, [image.copy() for image in entry.source_images]
++
++    def process(self, processor, conversations, texts, contexts, process_kwargs, max_length):
++        """Return the original processor output with exact cached image inputs."""
++        if not contexts or any(entry is None for entry in contexts) or not self.supported(processor):
++            self._stats["fallbacks"] += 1
++            return None
++        try:
++            with self._lock:
++                self._check_identity(processor.image_processor)
++                if any(context.processor_identity != self._identity for context in contexts):
++                    raise UnsupportedContextPreprocessing("processor changed after context preparation")
++                query_conversations, query_counts = [], []
++                for conversation, context in zip(conversations, contexts, strict=True):
++                    if len(conversation) != 1:
++                        raise UnsupportedContextPreprocessing("conversation structure")
++                    content = conversation[0]["content"]
++                    if any(item.get("type") == "video" for item in content):
++                        raise UnsupportedContextPreprocessing("video")
++                    images = [item for item in content if item.get("type") == "image"]
++                    count = len(context.source_images)
++                    if len(images) <= count:
++                        raise UnsupportedContextPreprocessing("missing query images")
++                    # Current ICON multi-image contexts contain only raw PIL
++                    # images. A custom caller may add per-image resize/pixel
++                    # limits; those must use the original full processor path.
++                    if any(set(image) != {"type", "image"} for image in images[:count]):
++                        raise UnsupportedContextPreprocessing("context image options")
++                    # Vision utilities ignore text, so retaining only the exact
++                    # original query image dictionaries preserves resize options.
++                    query_conversations.append([{"role": "user", "content": images[count:]}])
++                    query_counts.append(len(images) - count)
++                query_images, videos, video_kwargs = process_vision_info(query_conversations, **process_kwargs)
++                if videos is not None or query_images is None:
++                    raise UnsupportedContextPreprocessing("nonimage query")
++                vision_signature = _signature(process_kwargs)
++                for context in contexts:
++                    if context.vision_images is None or context.vision_signature != vision_signature:
++                        conversation = [[{"role": "user", "content": [
++                            {"type": "image", "image": image.copy()} for image in context.source_images]}]]
++                        images, videos, _ = process_vision_info(conversation, **process_kwargs)
++                        if videos is not None:
++                            raise UnsupportedContextPreprocessing("context video")
++                        context.vision_images = tuple(image.copy() for image in images)
++                        context.vision_signature = vision_signature
++                        context.tensors.clear()
++                        self._stats["context_resizes"] += 1
++
++                def prepare_images(unused_images, kwargs):
++                    if (kwargs.get("return_tensors") != "pt" or kwargs.get("do_resize") is not False
++                            or str(kwargs.get("device", "cpu")) != "cpu"):
++                        raise UnsupportedContextPreprocessing("image processor kwargs")
++                    signature = _signature(kwargs)
++                    original = processor.image_processor
++                    query = original(images=query_images, **kwargs)
++                    if set(query) != {"pixel_values", "image_grid_thw"}:
++                        raise UnsupportedContextPreprocessing("image processor outputs")
++                    if any(not isinstance(v, torch.Tensor) or v.device.type != "cpu" for v in query.values()):
++                        raise UnsupportedContextPreprocessing("non-CPU tensors")
++                    query_patches = iter(torch.split(query["pixel_values"], query["image_grid_thw"].prod(-1).tolist()))
++                    query_grids = iter(query["image_grid_thw"])
++                    pixels, grids = [], []
++                    for context, query_count in zip(contexts, query_counts, strict=True):
++                        tensor_signature = (vision_signature, signature)
++                        if tensor_signature not in context.tensors:
++                            encoded = original(images=[image.copy() for image in context.vision_images], **kwargs)
++                            if set(encoded) != {"pixel_values", "image_grid_thw"}:
++                                raise UnsupportedContextPreprocessing("context processor outputs")
++                            encoded = {k: v.detach().clone() for k, v in encoded.items()}
++                            if any(v.device.type != "cpu" for v in encoded.values()):
++                                raise UnsupportedContextPreprocessing("non-CPU context tensors")
++                            context.tensors[tensor_signature] = encoded
++                            self._stats["tensor_misses"] += 1
++                        else:
++                            self._stats["tensor_hits"] += 1
++                        encoded = context.tensors[tensor_signature]
++                        pixels.append(encoded["pixel_values"])
++                        grids.append(encoded["image_grid_thw"])
++                        for _ in range(query_count):
++                            pixels.append(next(query_patches))
++                            grids.append(next(query_grids).unsqueeze(0))
++                    self._bound()
++                    # cat allocates independent outputs: caller in-place writes
++                    # and later GPU casts cannot mutate stored CPU cache values.
++                    return {"pixel_values": torch.cat(pixels), "image_grid_thw": torch.cat(grids)}
++
++                # Each call owns this shallow processor and adapter. Shared
++                # processor/tokenizer objects are never assigned or monkeypatched.
++                local = copy.copy(processor)
++                local.image_processor = _ImageProcessorResult(processor.image_processor, prepare_images)
++                images_placeholder = query_images  # The adapter supplies ordered context+query images.
++                kwargs = {"text": texts, "images": images_placeholder, "padding": True,
++                          "truncation": False, "max_length": max_length,
++                          "return_tensors": "pt", "do_resize": False, **video_kwargs}
++                result = local(**kwargs)
++                self._stats["processed_batches"] += 1
++                return result
++        except UnsupportedContextPreprocessing:
++            self._stats["fallbacks"] += 1
++            return None
+diff --git a/robometer/data/collators/rbm_heads.py b/robometer/data/collators/rbm_heads.py
+index 0fddba791ca4537d04864be2ee9d7b0be118ab38..7cf8e1c56015bf879c7207d32224649699c89451 100755
+--- a/robometer/data/collators/rbm_heads.py
++++ b/robometer/data/collators/rbm_heads.py
+@@ -12,6 +12,7 @@ from qwen_vl_utils import process_vision_info
+ 
+ from .base import BaseCollator
+ from .utils import convert_frames_to_pil_images, pad_list_to_max, write_mp4
++from .context_preprocessing_cache import ContextImagePreprocessingCache
+ from robometer.data.dataset_types import PreferenceSample, ProgressSample
+ from robometer.data.dataset_category import is_preference_only_ds
+ from robometer.data.datasets.helpers import DataGenStrat
+@@ -150,6 +151,9 @@ class RBMBatchCollator(BaseCollator):
+         language_condition_dropout_prob: float = 0.0,
+         context_condition_dropout_prob: float = 0.0,
+         inference: bool = False,
++        context_preprocessing_cache_enabled: bool = True,
++        context_preprocessing_cache_max_entries: int = 8,
++        context_preprocessing_cache_max_bytes: int = 256 * 1024**2,
+         **kwargs,
+     ):
+         super().__init__(
+@@ -189,6 +193,10 @@ class RBMBatchCollator(BaseCollator):
+         self.language_condition_dropout_prob = language_condition_dropout_prob
+         self.context_condition_dropout_prob = context_condition_dropout_prob
+         self.inference = inference
++        self.context_preprocessing_cache_enabled = bool(context_preprocessing_cache_enabled)
++        self._context_preprocessing_cache = ContextImagePreprocessingCache(
++            context_preprocessing_cache_max_entries, context_preprocessing_cache_max_bytes
++        )
+ 
+         if self.conditioning_mode not in {"language", "language_context"}:
+             raise ValueError(f"Unsupported conditioning mode: {self.conditioning_mode!r}")
+@@ -199,6 +207,18 @@ class RBMBatchCollator(BaseCollator):
+             if not 0.0 <= probability <= 1.0:
+                 raise ValueError(f"{name} must be in [0, 1], got {probability}")
+ 
++    def context_preprocessing_cache_info(self):
++        return {"enabled": self.context_preprocessing_cache_enabled,
++                **self._context_preprocessing_cache.info()}
++
++    def clear_context_preprocessing_cache(self, reset_stats=False):
++        self._context_preprocessing_cache.clear(reset_stats=reset_stats)
++        return self.context_preprocessing_cache_info()
++
++    def _can_cache_context_preprocessing(self):
++        return (self.context_preprocessing_cache_enabled and self.inference and self.use_multi_image
++                and ContextImagePreprocessingCache.supported(self.processor))
++
+     @staticmethod
+     def _sample_rng(sample: PreferenceSample | ProgressSample, stream: str):
+         """Return an index-derived RNG, falling back for legacy/eval samples."""
+@@ -358,7 +378,8 @@ class RBMBatchCollator(BaseCollator):
+             })
+ 
+     def _process_conversation(
+-        self, conversations: List[List[Dict]], add_generation_prompt: bool = False
++        self, conversations: List[List[Dict]], add_generation_prompt: bool = False,
++        context_cache_entries=None,
+     ) -> Dict[str, torch.Tensor]:
+         """
+         Process a list of conversations into a batch of inputs.
+@@ -397,6 +418,14 @@ class RBMBatchCollator(BaseCollator):
+             ):
+                 process_kwargs["image_patch_size"] = self.processor.image_processor.patch_size
+ 
++            if context_cache_entries is not None and self._can_cache_context_preprocessing():
++                cached_inputs = self._context_preprocessing_cache.process(
++                    self.processor, conversations, texts, context_cache_entries,
++                    process_kwargs, self.max_length,
++                )
++                if cached_inputs is not None:
++                    return cached_inputs
++
+             image_inputs, video_inputs, video_kwargs = process_vision_info(conversations, **process_kwargs)
+ 
+             # For Qwen3, video_inputs is a list of (video, video_metadata) tuples
+@@ -467,6 +496,7 @@ class RBMBatchCollator(BaseCollator):
+         context_condition_used = []
+         context_frame_counts = []
+         context_progress_token_counts = []
++        context_cache_entries = []
+ 
+         for sample in progress_samples:
+             condition_rng = self._sample_rng(sample, "condition-dropout")
+@@ -503,9 +533,13 @@ class RBMBatchCollator(BaseCollator):
+             # Build content list
+             content_list = [{"type": "text", "text": prompt}]
+             if use_context:
+-                context_frames = convert_frames_to_pil_images(
++                cached = (self._context_preprocessing_cache.context(
++                    sample.context_trajectory, self.processor.image_processor
++                ) if self._can_cache_context_preprocessing() else None)
++                context_cache_entries.append(cached[0] if cached is not None else None)
++                context_frames = (cached[1] if cached is not None else convert_frames_to_pil_images(
+                     sample.context_trajectory.frames, sample.context_trajectory.frames_shape
+-                )
++                ))
+                 context_frame_counts.append(len(context_frames))
+                 context_progress_token_counts.append(
+                     len(context_frames) if self.add_context_progress_tokens else 0
+@@ -522,6 +556,7 @@ class RBMBatchCollator(BaseCollator):
+                 )
+                 content_list.append({"type": "text", "text": "This is the trajectory to evaluate. "})
+             else:
++                context_cache_entries.append(None)
+                 context_frame_counts.append(0)
+                 context_progress_token_counts.append(0)
+             self._add_vision_content_to_list(content_list, video_field, content_extras)
+@@ -535,7 +570,7 @@ class RBMBatchCollator(BaseCollator):
+ 
+             all_messages.append(conversation)
+ 
+-        batch_inputs = self._process_conversation(all_messages)
++        batch_inputs = self._process_conversation(all_messages, context_cache_entries=context_cache_entries)
+         batch_inputs["language_condition_used"] = language_condition_used
+         batch_inputs["context_condition_used"] = context_condition_used
+         batch_inputs["context_frame_counts"] = torch.tensor(context_frame_counts, dtype=torch.int32)
 diff --git a/robometer/evals/context_demo.py b/robometer/evals/context_demo.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..3d4e5cc95a2ba229c6fd55f340ec065938b84895

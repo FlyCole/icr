@@ -1,0 +1,8 @@
+{
+  "measured_source_sha256": "078d7742367da1a0950e6af61c01e3b458bd9bb11fbd24e845aecc2e7945ccc6",
+  "deployed_source_sha256": "f5e90937d054af0a00dd040b5bf077d0477d3d109e3311f8e8ce0951d1780e86",
+  "ast_identical": true,
+  "comment_only_change": true,
+  "default_request_batch_size": 2,
+  "deployed_after_full_integration_and_both_batch_benchmarks": true
+}

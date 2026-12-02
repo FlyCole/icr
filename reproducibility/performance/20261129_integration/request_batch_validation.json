@@ -1,0 +1,856 @@
+{
+  "scope": "Standalone real-model HTTP request-batch2/4/8; same eight query prefixes; five timed repeats per case after warmup. Queue stopped and no policy training.",
+  "measured_script_sha256": "078d7742367da1a0950e6af61c01e3b458bd9bb11fbd24e845aecc2e7945ccc6",
+  "production_request_batch_size_kept": 2,
+  "same_batch_replica_and_PBRS_parity_passed": true,
+  "all_18_cases_feasible": true,
+  "models": [
+    {
+      "method": "icon",
+      "report_path": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/request_batch_candidate/icon_batch248.json",
+      "report_sha256": "25ec2fcfb0795dd158d938834f0bc2724413e7403af71a05bf97ee26f6571640",
+      "passed": true,
+      "benchmark_completed": true,
+      "all_requested_cases_feasible": true,
+      "all_numerically_equal_across_batch_sizes": false,
+      "cross_batch_max_abs_difference_in_progress_or_success_scores": 0.00116652250289917,
+      "pbrs_parity": {
+        "passed": true,
+        "eight_episodes": true,
+        "chunks": 3,
+        "success_partial_chunk": true,
+        "bootstrapped_timeout": true,
+        "padding_skipped": true,
+        "endpoint_reuse_and_context_metadata_equal": true,
+        "reward_max_abs_difference": 0.0,
+        "rewards_bitwise_equal": true,
+        "nonbootstrapped_return_max_residual": 2.3545052130202748e-08
+      },
+      "cuda_memory": {
+        "0": {
+          "peak_allocated_mib": 12168.068359375,
+          "peak_reserved_mib": 14392.0
+        },
+        "1": {
+          "peak_allocated_mib": 12168.01953125,
+          "peak_reserved_mib": 14260.0
+        }
+      },
+      "cases": [
+        {
+          "workload": "reset_1_frame",
+          "request_batch_size": 2,
+          "status": "completed",
+          "requests_per_prediction": 4,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.43419469613581896,
+                0.465004222933203,
+                0.47062868205830455,
+                0.4711335743777454,
+                0.4679711703211069
+              ],
+              "median_seconds": 0.4679711703211069,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            },
+            "two_replicas": {
+              "seconds": [
+                0.23196389013901353,
+                0.2783421683125198,
+                0.27159925922751427,
+                0.2743585091084242,
+                0.25723755126819015
+              ],
+              "median_seconds": 0.27159925922751427,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            }
+          }
+        },
+        {
+          "workload": "reset_1_frame",
+          "request_batch_size": 4,
+          "status": "completed",
+          "requests_per_prediction": 2,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.27695503691211343,
+                0.3211312140338123,
+                0.31852539209648967,
+                0.31598353385925293,
+                0.31593520892784
+              ],
+              "median_seconds": 0.31598353385925293,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 2.115964889526367e-06,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.1396767501719296,
+                0.17994495201855898,
+                0.1909696818329394,
+                0.17334174597635865,
+                0.17786289984360337
+              ],
+              "median_seconds": 0.17786289984360337,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 2.115964889526367e-06,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        },
+        {
+          "workload": "reset_1_frame",
+          "request_batch_size": 8,
+          "status": "completed",
+          "requests_per_prediction": 1,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.21978008281439543,
+                0.2597256051376462,
+                0.25662758899852633,
+                0.26603219704702497,
+                0.25434266682714224
+              ],
+              "median_seconds": 0.25662758899852633,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 2.009328454732895e-06,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.2235586168244481,
+                0.27382151084020734,
+                0.2713351142592728,
+                0.27525093918666244,
+                0.27626827312633395
+              ],
+              "median_seconds": 0.27382151084020734,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 2.009328454732895e-06,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        },
+        {
+          "workload": "endpoint_8_frames",
+          "request_batch_size": 2,
+          "status": "completed",
+          "requests_per_prediction": 4,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.8981832787394524,
+                0.9325716369785368,
+                0.9320839843712747,
+                0.9344798782840371,
+                0.9405007869936526
+              ],
+              "median_seconds": 0.9325716369785368,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            },
+            "two_replicas": {
+              "seconds": [
+                0.5075424760580063,
+                0.5312919784337282,
+                0.5352199873887002,
+                0.5405839462764561,
+                0.5391104249283671
+              ],
+              "median_seconds": 0.5352199873887002,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            }
+          }
+        },
+        {
+          "workload": "endpoint_8_frames",
+          "request_batch_size": 4,
+          "status": "completed",
+          "requests_per_prediction": 2,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.8869481110014021,
+                0.9160934658721089,
+                0.9293916616588831,
+                0.921269659884274,
+                0.927444611210376
+              ],
+              "median_seconds": 0.921269659884274,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.00116652250289917,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.48305522790178657,
+                0.5401641437783837,
+                0.5162862283177674,
+                0.5145057239569724,
+                0.5372765436768532
+              ],
+              "median_seconds": 0.5162862283177674,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.00116652250289917,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        },
+        {
+          "workload": "endpoint_8_frames",
+          "request_batch_size": 8,
+          "status": "completed",
+          "requests_per_prediction": 1,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.8699386627413332,
+                0.8895863979123533,
+                0.9176136408932507,
+                0.8821906382218003,
+                0.9044381366111338
+              ],
+              "median_seconds": 0.8895863979123533,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.00116652250289917,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.8518286570906639,
+                0.9645604556426406,
+                0.8943628477863967,
+                0.9824292142875493,
+                0.8930444740690291
+              ],
+              "median_seconds": 0.8943628477863967,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.00116652250289917,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        },
+        {
+          "workload": "mixed_prefix_lengths",
+          "request_batch_size": 2,
+          "status": "completed",
+          "requests_per_prediction": 4,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.7170480629429221,
+                0.7793688690289855,
+                1.005132193211466,
+                0.7700268011540174,
+                0.770298695191741
+              ],
+              "median_seconds": 0.770298695191741,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            },
+            "two_replicas": {
+              "seconds": [
+                0.43107824493199587,
+                0.4544029273092747,
+                0.460888194385916,
+                0.4519238988868892,
+                0.45717859733849764
+              ],
+              "median_seconds": 0.4544029273092747,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            }
+          }
+        },
+        {
+          "workload": "mixed_prefix_lengths",
+          "request_batch_size": 4,
+          "status": "completed",
+          "requests_per_prediction": 3,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.7035795161500573,
+                0.7123257042840123,
+                0.7405448839999735,
+                0.7161978450603783,
+                0.7241911119781435
+              ],
+              "median_seconds": 0.7161978450603783,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0010811090469360352,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.548410648945719,
+                0.6020709350705147,
+                0.5422117528505623,
+                0.5523982872255147,
+                0.5940931560471654
+              ],
+              "median_seconds": 0.5523982872255147,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0010811090469360352,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        },
+        {
+          "workload": "mixed_prefix_lengths",
+          "request_batch_size": 8,
+          "status": "completed",
+          "requests_per_prediction": 3,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.7001515091396868,
+                0.7229884499683976,
+                0.7264793519861996,
+                0.7243958031758666,
+                0.7144671361893415
+              ],
+              "median_seconds": 0.7229884499683976,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0010811090469360352,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.55892866384238,
+                0.6082151480950415,
+                0.5562464641407132,
+                0.5722623378969729,
+                0.5531195900402963
+              ],
+              "median_seconds": 0.55892866384238,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0010811090469360352,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "method": "robometer",
+      "report_path": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/request_batch_candidate/robometer_batch248.json",
+      "report_sha256": "a939f2aa63130ee16e78b145bc356085ef6f78543feb60a70abe2b5f1272f703",
+      "passed": true,
+      "benchmark_completed": true,
+      "all_requested_cases_feasible": true,
+      "all_numerically_equal_across_batch_sizes": false,
+      "cross_batch_max_abs_difference_in_progress_or_success_scores": 0.015625,
+      "pbrs_parity": {
+        "passed": true,
+        "eight_episodes": true,
+        "chunks": 3,
+        "success_partial_chunk": true,
+        "bootstrapped_timeout": true,
+        "padding_skipped": true,
+        "endpoint_reuse_and_context_metadata_equal": true,
+        "reward_max_abs_difference": 0.0,
+        "rewards_bitwise_equal": true,
+        "nonbootstrapped_return_max_residual": 5.309229722527675e-09
+      },
+      "cuda_memory": {
+        "0": {
+          "peak_allocated_mib": 11208.05810546875,
+          "peak_reserved_mib": 11782.0
+        },
+        "1": {
+          "peak_allocated_mib": 11208.97998046875,
+          "peak_reserved_mib": 11766.0
+        }
+      },
+      "cases": [
+        {
+          "workload": "reset_1_frame",
+          "request_batch_size": 2,
+          "status": "completed",
+          "requests_per_prediction": 4,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.34211542177945375,
+                0.3795157200656831,
+                0.3791168709285557,
+                0.3787612924352288,
+                0.3717976822517812
+              ],
+              "median_seconds": 0.3787612924352288,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            },
+            "two_replicas": {
+              "seconds": [
+                0.17962135607376695,
+                0.22311723604798317,
+                0.21263638511300087,
+                0.2164731021039188,
+                0.22878220304846764
+              ],
+              "median_seconds": 0.2164731021039188,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            }
+          }
+        },
+        {
+          "workload": "reset_1_frame",
+          "request_batch_size": 4,
+          "status": "completed",
+          "requests_per_prediction": 2,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.18061438016593456,
+                0.21900133276358247,
+                0.2224859157577157,
+                0.2204907787963748,
+                0.217749142087996
+              ],
+              "median_seconds": 0.21900133276358247,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0015251412987709045,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.09155603731051087,
+                0.12442587502300739,
+                0.12542202463373542,
+                0.1261783721856773,
+                0.12794108409434557
+              ],
+              "median_seconds": 0.12542202463373542,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0015251412987709045,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        },
+        {
+          "workload": "reset_1_frame",
+          "request_batch_size": 8,
+          "status": "completed",
+          "requests_per_prediction": 1,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.11203567683696747,
+                0.16250330582261086,
+                0.15432001883164048,
+                0.15918863099068403,
+                0.14827501215040684
+              ],
+              "median_seconds": 0.15432001883164048,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.000555671751499176,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.11584285786375403,
+                0.16475180303677917,
+                0.1553704789839685,
+                0.164289902895689,
+                0.15596959786489606
+              ],
+              "median_seconds": 0.15596959786489606,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.000555671751499176,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        },
+        {
+          "workload": "endpoint_8_frames",
+          "request_batch_size": 2,
+          "status": "completed",
+          "requests_per_prediction": 4,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.7860450940206647,
+                0.8170826248824596,
+                0.8195179901085794,
+                0.8211905187927186,
+                0.8220237726345658
+              ],
+              "median_seconds": 0.8195179901085794,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            },
+            "two_replicas": {
+              "seconds": [
+                0.43717988207936287,
+                0.4582460490055382,
+                0.4836303316988051,
+                0.4831026289612055,
+                0.4750489769503474
+              ],
+              "median_seconds": 0.4750489769503474,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            }
+          }
+        },
+        {
+          "workload": "endpoint_8_frames",
+          "request_batch_size": 4,
+          "status": "completed",
+          "requests_per_prediction": 2,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.7110780770890415,
+                0.7554276189766824,
+                0.7463134652934968,
+                0.7474818122573197,
+                0.7443870306015015
+              ],
+              "median_seconds": 0.7463134652934968,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.015625,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.6348198303021491,
+                0.41517358599230647,
+                0.42399010993540287,
+                0.41594074526801705,
+                0.42549494886770844
+              ],
+              "median_seconds": 0.42399010993540287,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.015625,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        },
+        {
+          "workload": "endpoint_8_frames",
+          "request_batch_size": 8,
+          "status": "completed",
+          "requests_per_prediction": 1,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.6963420119136572,
+                0.7273338697850704,
+                0.7241433360613883,
+                0.7371043800376356,
+                0.7275827098637819
+              ],
+              "median_seconds": 0.7273338697850704,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.015625,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.6905079600401223,
+                0.7899795481935143,
+                0.7217998360283673,
+                0.7935598441399634,
+                0.7239648471586406
+              ],
+              "median_seconds": 0.7239648471586406,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.015625,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        },
+        {
+          "workload": "mixed_prefix_lengths",
+          "request_batch_size": 2,
+          "status": "completed",
+          "requests_per_prediction": 4,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.5928603899665177,
+                0.6323878248222172,
+                0.6278668479062617,
+                0.6314376462250948,
+                0.6344844619743526
+              ],
+              "median_seconds": 0.6314376462250948,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            },
+            "two_replicas": {
+              "seconds": [
+                0.32993766386061907,
+                0.3609436037950218,
+                0.35729944705963135,
+                0.3581101759336889,
+                0.35355691285803914
+              ],
+              "median_seconds": 0.35729944705963135,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.0,
+              "cross_batch_within_1e_6": true
+            }
+          }
+        },
+        {
+          "workload": "mixed_prefix_lengths",
+          "request_batch_size": 4,
+          "status": "completed",
+          "requests_per_prediction": 3,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.5415394590236247,
+                0.5681452979333699,
+                0.5822195266373456,
+                0.5735406777821481,
+                0.5769233130849898
+              ],
+              "median_seconds": 0.5735406777821481,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.01171875,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.43626907281577587,
+                0.4712357548996806,
+                0.4334159353747964,
+                0.46934628626331687,
+                0.43644949002191424
+              ],
+              "median_seconds": 0.43644949002191424,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.01171875,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        },
+        {
+          "workload": "mixed_prefix_lengths",
+          "request_batch_size": 8,
+          "status": "completed",
+          "requests_per_prediction": 3,
+          "modes": {
+            "one_replica": {
+              "seconds": [
+                0.5302878110669553,
+                0.5753814508207142,
+                0.5764899072237313,
+                0.5704062627628446,
+                0.5774522698484361
+              ],
+              "median_seconds": 0.5753814508207142,
+              "observed_gpus": [
+                "cuda:0"
+              ],
+              "peak_concurrent_requests": 1,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.01171875,
+              "cross_batch_within_1e_6": false
+            },
+            "two_replicas": {
+              "seconds": [
+                0.43800995498895645,
+                0.47042830334976315,
+                0.4361250950023532,
+                0.4670181879773736,
+                0.4443173590116203
+              ],
+              "median_seconds": 0.4443173590116203,
+              "observed_gpus": [
+                "cuda:0",
+                "cuda:1"
+              ],
+              "peak_concurrent_requests": 2,
+              "all_same_batch_comparisons_bitwise_equal": true,
+              "cross_batch_max_abs_difference": 0.01171875,
+              "cross_batch_within_1e_6": false
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Cross-batch scores are not numerically identical; max difference covers both progress and success heads.",
+    "No actual OOM occurred; OOM recovery was not tested with an allocation failure.",
+    "Both model copies remained resident even during the one-active-replica baseline; latency measurements are local."
+  ]
+}

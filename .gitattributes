@@ -4,3 +4,10 @@ vendor_patches/*.patch -text -whitespace
 # Snapshot hashes cover exact bytes, including original line endings.
 /reproducibility/task_suites/*/files/** -text -whitespace
 /reproducibility/task_suites/*/blobs/*.gz -text
+/reproducibility/performance/*/changes.patch -text -whitespace
+# The reset benchmark manifest also pins the trailing newline in this test.
+/tests/test_reset_overlap_benchmark.py -text whitespace=-blank-at-eof
+
+# Python's CSV writer uses CRLF for the local experiment tables.
+/results.csv text eol=crlf
+/results_sampled.csv text eol=crlf

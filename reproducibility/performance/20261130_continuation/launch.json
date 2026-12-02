@@ -1,0 +1,130 @@
+{
+  "client_date": "2026-11-30",
+  "scope": "Authorized same-folder continuation after completed GPU performance integration",
+  "launcher": "scripts/continue_motus_task_suite.py",
+  "cpu_regression": {
+    "passed": 87,
+    "tests": [
+      "tests/test_motus_suite_continuation.py",
+      "tests/test_motus_task_suite.py",
+      "tests/test_motus_performance_options.py"
+    ]
+  },
+  "original_completed_evaluations": 15,
+  "original_completed_learned_checkpoints": 11,
+  "original_archival_artifact_pins": 151,
+  "approved_source_changes": [
+    "/home/yifei/icr/src/icl_reward/http.py",
+    "/home/yifei/icr/src/icl_reward/rlinf_reward.py",
+    "/home/yifei/icr/scripts/run_motus_task_suite.py",
+    "/home/yifei/icr/third_party/robometer_v2/robometer/data/collators/rbm_heads.py"
+  ],
+  "execution_plan": [
+    {
+      "task": "handover_mic",
+      "methods": [
+        "robometer"
+      ]
+    },
+    {
+      "task": "click_alarmclock",
+      "methods": [
+        "motus",
+        "simulator",
+        "icon",
+        "robometer"
+      ]
+    },
+    {
+      "task": "open_microwave",
+      "methods": [
+        "motus",
+        "simulator",
+        "icon",
+        "robometer"
+      ]
+    },
+    {
+      "task": "dump_bin_bigbin",
+      "methods": [
+        "motus",
+        "simulator",
+        "icon",
+        "robometer"
+      ]
+    },
+    {
+      "task": "turn_switch",
+      "methods": [
+        "motus",
+        "simulator",
+        "icon",
+        "robometer"
+      ]
+    },
+    {
+      "task": "scan_object",
+      "methods": [
+        "motus",
+        "simulator",
+        "icon",
+        "robometer"
+      ]
+    }
+  ],
+  "performance_options": {
+    "overlap_env_bootstrap": true,
+    "reward_replicas": 2
+  },
+  "training": {
+    "collections": 400,
+    "attempts_per_collection": 8,
+    "readiness": 25,
+    "critic_actor_updates": [
+      20,
+      10
+    ],
+    "global_batch": 128,
+    "micro_batch_per_rank": 64,
+    "noise_shape": [
+      20,
+      32
+    ],
+    "request_batch_size": 2
+  },
+  "new_training_stages": 16,
+  "new_final_evaluations": 21,
+  "skipped_task": "shake_bottle_horizontally",
+  "experiment_folder": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125",
+  "execution_root": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/continuations/refined_20261130",
+  "continuation_manifest_sha256": "641b65e28bdb8e96156486b2a46474899ee5984834d5b99a99ea537c33ca5923",
+  "launch_pointer": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/active_continuation.json",
+  "status_at_recording": "handover_mic/robometer/smoke",
+  "status_is_live_check_required": true,
+  "source_hashes": {
+    "scripts/continue_motus_task_suite.py": "d5f0e65114a3341e67f9136ca21b9ec72b0a48242730ed0f49b8ecac907cba1d",
+    "scripts/run_motus_task_suite.py": "3113975acc71c86e269ceee6abe26fb12fd0064f93b189bbd940cc735ccd5718"
+  },
+  "startup_smoke": {
+    "passed": true,
+    "episode_attempts": 16,
+    "critic_updates_per_rank": 40,
+    "actor_updates_per_rank": 20,
+    "reward_validation": {
+      "passed": true,
+      "sidecars": 4,
+      "valid_chunks": 411,
+      "formula": "native_reward + beta * (discount * bootstrap_mask * progress - previous_progress)",
+      "reward_mode": "progress_pbrs",
+      "pbrs_beta": 0.3,
+      "closed_episodes_checked": 4,
+      "max_discounted_identity_error": 2.3462826216624766e-08
+    },
+    "disposable_checkpoint_removed": true,
+    "replay_removed": true,
+    "receipt": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/continuations/refined_20261130/tasks/05_handover_mic/robometer/smoke/completed.json"
+  },
+  "full_training_entered": true,
+  "observed_stage_after_smoke": "handover_mic/robometer/train",
+  "observed_at_utc": "2026-11-29T16:47:58.177362+00:00"
+}

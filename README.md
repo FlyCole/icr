@@ -27,11 +27,24 @@ Results captured on **November 27, 2026**:
 | `move_can_pot` | 18/150 (12.00%) | 91/150 (60.67%) | 81/150 (54.00%) | 86/150 (57.33%) |
 | `shake_bottle` | 92/150 (61.33%) | 103/150 (68.67%) | 111/150 (74.00%) | Training; no final result yet |
 
-The queue is still running. Read its live status before acting:
+Reset overlap and two reward replicas passed real eight-environment Motus/SAC
+integration tests on **November 29, 2026**. On **November 30**, the remaining
+queue continued with those optimizations in the **same experiment folder**,
+starting at `handover_mic / Robometer` and retaining all 15 completed evaluations.
+Later that day the user skipped handover Robometer at collection 139/400 and
+continued from `click_alarmclock`. The 15 completed scores are available in
+the checkout's [live results.csv](results.csv). By December 1 all four
+`click_alarmclock` scores had joined the table, bringing the total to 19.
+Starting with `open_microwave`, the queue runs Robometer only if ICON ties
+or beats both frozen Motus and simulator sparse on the task's final 150 scenes.
+The earlier horizontal-shake skip remains in force. New source/configuration
+records live in `continuations/refined_20261130/`; the original records stay
+unchanged. See the [continuation and monitoring guide](docs/motus_refined_continuation.md)
+and [measurements and reproducibility limits](docs/motus_overlap_replicas.md).
 
 ```bash
 out=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125
-cat "$out/experiment_status.json"
+cat "$out/active_continuation.json"
 tail ---disable-inotify --sleep-interval=2 -n 30 -F "$out/progress.log" "$out/current.log"
 ```
 

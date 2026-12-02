@@ -43,6 +43,20 @@ BASE_CONFIGS = {
 OLD_CAN_BANK = ROOT / "data/context_demos/motus/move_can_pot/arm_bank/manifest.json"
 
 
+def performance_options(overlap_env_bootstrap=False, reward_replicas=1):
+    """Explicit execution options, independent of the learning recipe."""
+    if type(overlap_env_bootstrap) is not bool or type(reward_replicas) is not int or reward_replicas not in (1, 2):
+        raise ValueError("Need a boolean bootstrap overlap and one or two reward replicas")
+    return {"overlap_env_bootstrap": overlap_env_bootstrap, "reward_replicas": reward_replicas}
+
+
+def frozen_performance_options(recipe):
+    options = recipe.get("performance_options", {})
+    if not isinstance(options, dict) or set(options) - {"overlap_env_bootstrap", "reward_replicas"}:
+        raise RuntimeError("Unknown prepared execution options")
+    return performance_options(**options)
+
+
 def canonical_task(task):
     return "turn_switch" if task == "trun_switch" else task
 
@@ -98,7 +112,7 @@ def choose_layout(results):
     return min(near, key=lambda row: row["envs"])
 
 
-def validate_icon_service(health, task, manifest, pid):
+def validate_icon_service(health, task, manifest, pid, *, replicas=1):
     import psutil
 
     manifest = Path(manifest)
@@ -109,17 +123,74 @@ def validate_icon_service(health, task, manifest, pid):
         or set(bank.get("demos", {})) != set(expected["demos"])):
         raise RuntimeError("ICON model/context bank identity differs")
     for arm, demo in expected["demos"].items():
-        if bank["demos"][arm].get("frames_sha256") != demo["frames_sha256"]:
-            raise RuntimeError("ICON loaded different demonstration pixels")
-    first = next(iter(bank["demos"].values()))
-    normalized = dict(health, service_protocol="icon-fixed-context-v1", context_demo=first)
-    base.validate_icon_health(normalized, task, first)
+        requested = Path(demo["demo_path"]).expanduser()
+        if not requested.is_absolute():
+            requested = manifest.parent / requested
+        frames_path = requested / "frames.npy" if requested.is_dir() else requested
+        metadata_sha256 = base.file_identity(frames_path.with_name("metadata.json"))["sha256"]
+        if "metadata_sha256" in demo and demo["metadata_sha256"] != metadata_sha256:
+            raise RuntimeError("ICON declared metadata digest differs from the local demonstration")
+        expected_demo = dict(demo, metadata_sha256=metadata_sha256)
+        loaded = bank["demos"][arm]
+        if any(loaded.get(key) != expected_demo[key] for key in ("frames_sha256", "metadata_sha256")):
+            raise RuntimeError("ICON loaded different demonstration pixels or metadata")
+        normalized = dict(health, service_protocol="icon-fixed-context-v1", context_demo=loaded)
+        base.validate_icon_health(normalized, task, expected_demo)
     cache = health.get("context_kv_cache") or {}
     if cache.get("enabled") is not True or cache.get("implementation") != "qwen3-vl-fixed-context-kv-v1":
         raise RuntimeError("ICON context KV cache is disabled or has an unexpected implementation")
+    caches = cache.get("replicas") or {}
+    if (set(map(str, caches)) != {str(index) for index in range(replicas)}
+        or any(entry.get("enabled") is not True or entry.get("implementation") != cache["implementation"]
+               for entry in caches.values())):
+        raise RuntimeError("ICON context KV cache is not ready on every requested replica")
     connections = psutil.Process(pid).net_connections(kind="inet")
     if not any(c.status == psutil.CONN_LISTEN and c.laddr.port == 8002 for c in connections):
         raise RuntimeError("ICON listening socket does not belong to the owned server")
+
+
+def validate_reward_pool(health, pool, pid, port, replicas):
+    """Verify loaded idle models and ownership, rather than just a CLI request."""
+    import psutil
+
+    expected_ids = {str(index) for index in range(replicas)}
+    stats = pool.get("gpu_stats") or {}
+    if (health.get("status") != "healthy" or health.get("total_gpus") != replicas
+        or health.get("available_gpus") != replicas or pool.get("total_gpus") != replicas
+        or pool.get("available_gpus") != replicas or pool.get("pool_size") != replicas
+        or pool.get("max_workers") != replicas or set(map(str, stats)) != expected_ids
+        or any(value.get("status") != "ready" for value in stats.values())):
+        raise RuntimeError("Owned reward service did not load the requested ready replicas")
+    connections = psutil.Process(pid).net_connections(kind="inet")
+    if not any(c.status == psutil.CONN_LISTEN and c.laddr.port == port for c in connections):
+        raise RuntimeError("Reward listening socket does not belong to the owned server")
+
+
+def reward_server_launch(method, manifest, directory, *, replicas=1):
+    """Build child-local GPU visibility; never mutate the parent environment."""
+    performance_options(reward_replicas=replicas)
+    if method not in {"icon", "robometer"}:
+        raise ValueError("Only ICON and Robometer have reward services")
+    common = [f"num_gpus={replicas}", f"max_workers={replicas}", "server_url=127.0.0.1"]
+    env = base.server_environment()
+    if replicas == 2:
+        env["CUDA_VISIBLE_DEVICES"] = "0,1"
+    fingerprint = None
+    if method == "icon":
+        command = [str(ROOT / ".venv-icon/bin/python"), "-u", "-m", "robometer.evals.eval_server",
+                   "model_path=" + str(ROOT / "checkpoints/ICON-4B-inference"), "context_demo_path=null",
+                   "context_match_mode=arm", "context_demo_bank_path=" + str(manifest),
+                   "context_kv_cache=true", "context_kv_cache_max_entries=8", "context_kv_cache_max_mib=1024",
+                   *common, "batch_size=4", "server_port=8002"]
+        cwd = ROOT / "third_party/robometer_v2"
+    else:
+        fingerprint = Path(directory) / "robometer_fingerprint.json"
+        command = [str(ROOT / "robometer/bin/python"), "-u", str(ROOT / "scripts/serve_robometer_verified.py"),
+                   "--fingerprint", str(fingerprint), "model_path=" + str(ROOT / "checkpoints/Robometer-4B-inference"),
+                   *common, "server_port=8000"]
+        cwd = ROOT / "third_party/robometer"
+        env["PYTHONPATH"] = str(cwd)
+    return command, cwd, env, fingerprint
 
 
 def context_route_proof(directory, manifest):
@@ -176,7 +247,9 @@ def template(method, evaluation):
     return copy.deepcopy(_TEMPLATES[key])
 
 
-def make_config(out, task, method, stage, *, envs=2, iterations=400, cap=None, tasks=DEFAULT_TASKS, directory=None):
+def make_config(out, task, method, stage, *, envs=2, iterations=400, cap=None, tasks=DEFAULT_TASKS, directory=None,
+                overlap_env_bootstrap=False, reward_replicas=1):
+    performance_options(overlap_env_bootstrap, reward_replicas)
     if method not in METHODS or stage not in {"train", "smoke", "eval", "benchmark"}:
         raise ValueError("Unknown method/stage")
     if envs not in (2, 4, 8) or iterations < 25:
@@ -212,6 +285,10 @@ def make_config(out, task, method, stage, *, envs=2, iterations=400, cap=None, t
     short = stage in {"smoke", "benchmark"}
     steps = 2 if short else iterations
     cfg["runner"].update(max_epochs=steps, max_steps=steps, save_interval=steps, val_check_interval=-1)
+    if overlap_env_bootstrap:
+        if cfg["env"]["train"].get("enable_offload", False):
+            raise ValueError("Bootstrap overlap requires environment offloading disabled")
+        cfg["runner"]["overlap_env_bootstrap"] = True
     cfg["env"]["train"].update(total_num_envs=envs, rollout_epoch=8 // envs)
     cfg["actor"].update(enable_offload=True, save_replay_buffer=False)
     cfg["algorithm"].update(update_epoch=20, critic_actor_ratio=2, train_actor_steps=1 if short else 25)
@@ -220,12 +297,15 @@ def make_config(out, task, method, stage, *, envs=2, iterations=400, cap=None, t
         cfg["reward"] = {"use_reward_model": False, "env_reward_weight": 1.0, "reward_weight": 0.0}
     else:
         cfg["reward"]["model"].update(reward_mode="progress_pbrs", pbrs_beta=0.3, max_request_batch_size=2)
+        if reward_replicas == 2:
+            cfg["reward"]["model"]["max_concurrent_requests"] = 2
         if method == "icon":
             cfg["reward"]["model"].update(context_match_mode="arm", context_demo_bank_path=str(context_manifest(out, task)))
     return cfg
 
 
-def validate_config(cfg, task, method, stage, *, envs, iterations, cap):
+def validate_config(cfg, task, method, stage, *, envs, iterations, cap, overlap_env_bootstrap=False, reward_replicas=1):
+    performance_options(overlap_env_bootstrap, reward_replicas)
     evaluation = stage == "eval"
     mode = "eval" if evaluation else "train"
     env = cfg["env"][mode]
@@ -236,8 +316,12 @@ def validate_config(cfg, task, method, stage, *, envs, iterations, cap):
     if evaluation:
         assert env["total_num_envs"] * env["rollout_epoch"] == 150
         assert cfg["reward"] == {"use_reward_model": False}
+        assert not cfg["runner"].get("overlap_env_bootstrap", False)
         assert model["openpi"]["task"] == ("eval" if method == "motus" else "dsrl")
     else:
+        assert cfg["runner"].get("overlap_env_bootstrap", False) is overlap_env_bootstrap
+        if overlap_env_bootstrap:
+            assert not env.get("enable_offload", False)
         assert env["total_num_envs"] * env["rollout_epoch"] == 8
         assert env["total_num_envs"] == envs
         assert cfg["actor"]["global_batch_size"] == 128 and cfg["actor"]["micro_batch_size"] == 64
@@ -249,6 +333,9 @@ def validate_config(cfg, task, method, stage, *, envs, iterations, cap):
         if method != "simulator":
             assert cfg["reward"]["model"]["reward_mode"] == "progress_pbrs"
             assert cfg["reward"]["model"]["pbrs_beta"] == 0.3
+            assert cfg["reward"]["model"]["max_request_batch_size"] == 2
+            concurrency = cfg["reward"]["model"].get("max_concurrent_requests", 1)
+            assert type(concurrency) is int and concurrency == reward_replicas
 
 
 def config_path(out, task, method, stage, envs=None):
@@ -256,14 +343,15 @@ def config_path(out, task, method, stage, envs=None):
     return Path(out) / "configurations" / task / f"{method}_{stage}{suffix}.yaml"
 
 
-def prepare(out, tasks=DEFAULT_TASKS, iterations=400):
+def prepare(out, tasks=DEFAULT_TASKS, iterations=400, *, overlap_env_bootstrap=False, reward_replicas=1):
     import yaml
 
     out = Path(out)
+    options = performance_options(overlap_env_bootstrap, reward_replicas)
     manifest_path = out / "prepared_manifest.json"
     if manifest_path.exists():
         old = json.loads(manifest_path.read_text())
-        if old["tasks"] != list(tasks) or old["iterations"] != iterations:
+        if old["tasks"] != list(tasks) or old["iterations"] != iterations or frozen_performance_options(old) != options:
             raise RuntimeError("Prepared recipe differs; use a fresh experiment folder")
         return old
     out.mkdir(parents=True, exist_ok=True)
@@ -279,14 +367,15 @@ def prepare(out, tasks=DEFAULT_TASKS, iterations=400):
               "native_action_caps": {task: caps[task] for task in tasks}, "seed_provenance": provenance,
               "suite_instruction_metadata_fix": True, "checkpoint_replay_saved": False,
               "training_resume_supported": False, "stage_resume_supported": True,
+              "performance_options": options,
               "historical_results_reused": False, "baseline": "original Motus with native Gaussian flow noise"}
     paths = []
     for task in tasks:
         for method in METHODS:
             variants = [("eval", None)] if method == "motus" else [(stage, envs) for stage in ("smoke", "train") for envs in (2, 4, 8)] + [("eval", None)]
             for stage, envs in variants:
-                cfg = make_config(out, task, method, stage, envs=envs or 2, iterations=iterations, cap=caps[task], tasks=tasks)
-                validate_config(cfg, task, method, stage, envs=envs or 2, iterations=iterations, cap=caps[task])
+                cfg = make_config(out, task, method, stage, envs=envs or 2, iterations=iterations, cap=caps[task], tasks=tasks, **options)
+                validate_config(cfg, task, method, stage, envs=envs or 2, iterations=iterations, cap=caps[task], **options)
                 path = config_path(out, task, method, stage, envs)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(yaml.safe_dump(cfg, sort_keys=False))
@@ -316,13 +405,14 @@ def collect_source_pins(out):
     return pins
 
 
-def storage_estimate(out, recipe):
+def storage_estimate(out, recipe, execution_plan=None):
     free = shutil.disk_usage(Path(out).resolve()).free
     pending_tasks = []
     methods = 0
-    for task in recipe["tasks"]:
+    plan = execution_plan if execution_plan is not None else ((task, METHODS) for task in recipe["tasks"])
+    for task, planned_methods in plan:
         pending = sum(not (stage_directory(out, task, method, "train", recipe["tasks"]) / "completed.json").exists()
-                      for method in METHODS[1:])
+                      for method in planned_methods if method != "motus")
         methods += pending
         if pending:
             pending_tasks.append(task)
@@ -376,6 +466,10 @@ class Suite:
     def __init__(self, args):
         self.args, self.out = args, args.output_root
         self.recipe = json.loads((self.out / "prepared_manifest.json").read_text())
+        self.performance_options = performance_options(getattr(args, "overlap_env_bootstrap", False),
+                                                       getattr(args, "reward_replicas", 1))
+        if frozen_performance_options(self.recipe) != self.performance_options:
+            raise RuntimeError("Prepared execution options differ; use the saved flags or a fresh experiment folder")
         self.tasks = tuple(self.recipe["tasks"])
         self.child = self.server = None
         self.pins = {}
@@ -400,6 +494,13 @@ class Suite:
             tmp.symlink_to(log)
             tmp.replace(link)
 
+    def execution_plan(self):
+        """Ordered work; fresh continuations may retain earlier task numbering."""
+        return tuple((task, METHODS) for task in self.tasks)
+
+    def initial_source_pins(self):
+        return collect_source_pins(self.out)
+
     def preflight(self):
         consumers = queue.deferred.source_consumers({"repo_root": str(ROOT),
             "stage_root": str(ROOT / "outputs/staged_rollout_defaults_20261105/repo")})
@@ -409,7 +510,7 @@ class Suite:
             raise RuntimeError("Need 32 GiB free shared memory")
         for port in (8000, 8002):
             base.require_port_free(port)
-        storage = storage_estimate(self.out, self.recipe)
+        storage = storage_estimate(self.out, self.recipe, self.execution_plan())
         if not storage["passed"]:
             raise RuntimeError("Insufficient space for all retained policies and peak replay: " + json.dumps(storage))
         for task in self.tasks:
@@ -474,20 +575,9 @@ class Suite:
         directory.mkdir(parents=True, exist_ok=True)
         port = 8002 if method == "icon" else 8000
         base.require_port_free(port)
-        if method == "icon":
-            command = [str(ROOT / ".venv-icon/bin/python"), "-u", "-m", "robometer.evals.eval_server",
-                       "model_path=" + str(ROOT / "checkpoints/ICON-4B-inference"), "context_demo_path=null",
-                       "context_match_mode=arm", "context_demo_bank_path=" + str(context_manifest(self.out, task)),
-                       "context_kv_cache=true", "context_kv_cache_max_entries=8", "context_kv_cache_max_mib=1024",
-                       "num_gpus=1", "max_workers=1", "batch_size=4", "server_url=127.0.0.1", "server_port=8002"]
-            cwd, env = ROOT / "third_party/robometer_v2", base.server_environment()
-        else:
-            fingerprint = directory / "robometer_fingerprint.json"
-            command = [str(ROOT / "robometer/bin/python"), "-u", str(ROOT / "scripts/serve_robometer_verified.py"),
-                       "--fingerprint", str(fingerprint), "model_path=" + str(ROOT / "checkpoints/Robometer-4B-inference"),
-                       "num_gpus=1", "max_workers=1", "server_url=127.0.0.1", "server_port=8000"]
-            cwd, env = ROOT / "third_party/robometer", base.server_environment()
-            env.update(PYTHONPATH=str(cwd))
+        replicas = self.performance_options["reward_replicas"]
+        command, cwd, env, fingerprint = reward_server_launch(method, context_manifest(self.out, task), directory,
+                                                             replicas=replicas)
         log = directory / "service.log"
         with log.open("x") as f:
             self.server = noise.OwnedChild(subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
@@ -500,11 +590,16 @@ class Suite:
             try:
                 if method == "icon":
                     health = base.http_json("http://127.0.0.1:8002/health", timeout=5)
-                    validate_icon_service(health, task, context_manifest(self.out, task), self.server.pid)
+                    validate_icon_service(health, task, context_manifest(self.out, task), self.server.pid, replicas=replicas)
                 else:
                     health = base.verify_robometer(fingerprint_path=fingerprint)
                     if health["fingerprint"]["pid"] != self.server.pid:
                         raise RuntimeError("Reward service identity belongs to another PID")
+                pool = base.http_json(f"http://127.0.0.1:{port}/gpu_status", timeout=5)
+                validate_reward_pool(health if method == "icon" else health["health"], pool,
+                                     self.server.pid, port, replicas)
+                health = dict(health, verified_gpu_pool=pool, requested_reward_replicas=replicas,
+                              owned_reward_pid=self.server.pid, owned_reward_port=port)
                 base.write_json(directory / "identity.json", health)
                 return
             except (OSError, urllib.error.URLError, json.JSONDecodeError):
@@ -597,10 +692,14 @@ class Suite:
             cfg = yaml.safe_load(path.read_text())
         else:
             path = directory / "input_config.yaml"
+        validate_config(cfg, task, method, stage, envs=envs, iterations=self.args.iterations,
+                        cap=self.recipe["native_action_caps"][task], **self.performance_options)
         if receipt.exists():
             result = json.loads(receipt.read_text())
             if result.get("passed") is not True or result.get("config_sha256") != hashlib.sha256(path.read_bytes()).hexdigest():
                 raise RuntimeError("Existing stage receipt/config identity differs")
+            if stage != "eval" and frozen_performance_options(result) != self.performance_options:
+                raise RuntimeError("Existing stage execution options differ")
             if stage == "train":
                 proof = result["checkpoint_validation"]
                 full = Path(proof["checkpoint"]) / "actor/model_state_dict/full_weights.pt"
@@ -654,6 +753,8 @@ class Suite:
                 source_path=self.out / "upstream_vector_env.py")
             result = {"passed": True, "task": task, "method": method, "stage": stage,
                       "config_sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "rendering": rendering, **process}
+            if stage != "eval":
+                result["performance_options"] = self.performance_options
             if stage == "eval":
                 counts = base.scalar_series(directory, "eval/num_trajectories")
                 rates = base.scalar_series(directory, "eval/success_once")
@@ -703,7 +804,7 @@ class Suite:
         path = self.out / "benchmark" / "selection.json"
         if path.exists():
             selection = json.loads(path.read_text())
-            if not selection.get("passed"):
+            if not selection.get("passed") or frozen_performance_options(selection) != self.performance_options:
                 raise RuntimeError("Invalid existing benchmark selection")
             return selection["selected_envs"]
         task = self.tasks[0]
@@ -714,7 +815,7 @@ class Suite:
             for envs in (2, 4, 8):
                 directory = self.out / "benchmark" / f"env{envs}"
                 cfg = make_config(self.out, task, "icon", "benchmark", envs=envs, iterations=self.args.iterations,
-                                  tasks=self.tasks, directory=directory)
+                                  tasks=self.tasks, directory=directory, **self.performance_options)
                 proof = self.run_stage(task, "icon", "benchmark", envs, cfg=cfg, directory=directory, benchmark=True)
                 collection = base.scalar_series(directory, "time/generate_rollouts")
                 training = base.scalar_series(directory, "time/actor_training")
@@ -750,6 +851,7 @@ class Suite:
                 raise RuntimeError("Benchmark layouts did not see matching scenes/instructions")
             best = choose_layout(results)
             selection = {"passed": True, "selected_envs": best["envs"], "selected_rollout_rounds": best["rollout_rounds"],
+                         "performance_options": self.performance_options,
                          "episode_attempts_per_iteration": 8, "critic_updates": 20, "actor_updates": 10,
                          "matching_scene_instruction_streams": True, "cases": results,
                          "selection_metric": "poststartup_collection_plus_SAC_plus_sync_excluding_checkpoint_save",
@@ -783,7 +885,7 @@ class Suite:
                 self.pins = json.loads(pin_file.read_text())
                 base.verify_pins(self.pins)
             else:
-                self.pins = collect_source_pins(self.out)
+                self.pins = self.initial_source_pins()
                 base.write_json(pin_file, self.pins)
             snapshot = self.out / "upstream_vector_env.py"
             if snapshot.exists() and snapshot.read_bytes() != probe.upstream_source():
@@ -797,14 +899,14 @@ class Suite:
             if self.args.benchmark_only:
                 self.status("benchmark_only_complete", selected_envs=envs)
                 return
-            for task in self.tasks:
+            for task, methods in self.execution_plan():
                 try:
                     self.ensure_seeds(task)
                 except Exception as error:
                     self.state["failures"].append({"task": task, "method": "all", "error": f"held_out_seed_validation: {error}"})
                     self.publish_results()
                     continue
-                for method in METHODS:
+                for method in methods:
                     try:
                         if method == "motus":
                             result = self.run_stage(task, method, "eval", envs)
@@ -860,6 +962,10 @@ def parse_args(argv=None):
     parser.add_argument("--tasks", nargs="+")
     parser.add_argument("--iterations", type=int)
     parser.add_argument("--train-envs", choices=("auto", "2", "4", "8"), default="auto")
+    parser.add_argument("--overlap-env-bootstrap", action="store_true",
+                        help="Opt in to overlapping the next environment reset with SAC updates")
+    parser.add_argument("--reward-replicas", type=int, choices=(1, 2), default=1,
+                        help="Reward model replicas and concurrent HTTP requests; two uses both GPUs")
     parser.add_argument("--prepare-only", action="store_true")
     parser.add_argument("--check-only", action="store_true")
     parser.add_argument("--benchmark-only", action="store_true")
@@ -888,7 +994,8 @@ def main(argv=None):
         suite = Suite(args)
         print(json.dumps(suite.preflight(), indent=2))
         return
-    recipe = prepare(args.output_root, tuple(args.tasks), args.iterations)
+    recipe = prepare(args.output_root, tuple(args.tasks), args.iterations,
+                     overlap_env_bootstrap=args.overlap_env_bootstrap, reward_replicas=args.reward_replicas)
     if args.prepare_only:
         print(json.dumps({"prepared": True, "tasks": recipe["tasks"], "configurations": len(recipe["configuration_files"]),
                           "storage": storage_estimate(args.output_root, recipe)}, indent=2))

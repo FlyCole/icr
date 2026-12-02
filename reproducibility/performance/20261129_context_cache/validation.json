@@ -1,0 +1,1135 @@
+{
+  "scope": "Isolated implementation and CPU validation; not deployed into active pinned queue",
+  "base_commit": "207329a53139200c7220212b696fc7aa10b21c22",
+  "history_validation": {
+    "timestamp_utc": "2026-11-29T04:55:19.396692+00:00",
+    "scope": "Candidate tree only; no production source edits, GPU jobs or production HTTP requests.",
+    "candidate_files": [
+      "/home/yifei/icr/outputs/performance_20261129_context_cache/candidate/src/icl_reward/http.py",
+      "/home/yifei/icr/outputs/performance_20261129_context_cache/candidate/src/icl_reward/rlinf_reward.py",
+      "/home/yifei/icr/outputs/performance_20261129_context_cache/candidate/tests/test_reward_history_sampling.py"
+    ],
+    "test_runs": [
+      {
+        "command": "timeout 60s env CUDA_VISIBLE_DEVICES='' PYTHONPATH='/home/yifei/icr/outputs/performance_20261129_context_cache/candidate/src:/home/yifei/icr/third_party/rlinf' OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 /home/yifei/icr/rlinf/bin/python -m pytest -q tests/test_reward_history_sampling.py tests/test_progress_pbrs.py tests/test_http_batch_limit.py tests/test_robometer_reward.py",
+        "cwd": "/home/yifei/icr/outputs/performance_20261129_context_cache/candidate",
+        "execution": "Host execution only to permit own ephemeral localhost fake HTTP server; CPU-only, no production endpoints.",
+        "result": "157 passed in 33.04s",
+        "log": "/home/yifei/icr/outputs/performance_20261129_context_cache/history_tests.log",
+        "note": "This run included 59 history tests before 3 additional helper shape/dtype edge tests were added."
+      },
+      {
+        "command": "env CUDA_VISIBLE_DEVICES='' PYTHONPATH='/home/yifei/icr/outputs/performance_20261129_context_cache/candidate/src:/home/yifei/icr/third_party/rlinf' OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 /home/yifei/icr/rlinf/bin/python -m pytest -q tests/test_reward_history_sampling.py",
+        "cwd": "/home/yifei/icr/outputs/performance_20261129_context_cache/candidate",
+        "execution": "Sandbox CPU-only, no sockets.",
+        "result": "62 passed in 2.32s",
+        "note": "Final history tests including 3 added RGB shape/dtype validation cases. Production code did not change between these two passing runs."
+      }
+    ],
+    "verified_behavior": [
+      "Exact legacy np.linspace sampling across 1 through 1501 distinct frame histories; max_frames 2, 8 and 16.",
+      "Selected frame pixels and output ownership/contiguity unchanged, including noncontiguous inputs.",
+      "Only requested sampled frame indices are accessed; no full-history iteration/materialization.",
+      "Nonempty/RGB/uint8 sampled output and max_frames bounds validated without per-history-item validation.",
+      "Bitwise-identical chunk rewards and exact input prefixes for progress, progress_delta, single_stage and progress_pbrs, fixed and arm context modes.",
+      "Reset scoring, endpoint score reuse, context identity, early success, timeout, invalid padding and subsequent reset preserved."
+    ],
+    "production_matches_baseline": {
+      "src/icl_reward/http.py": {
+        "matches": true,
+        "production_sha256": "5dc6d77fa046c2f04a50354be7f7961caf86f6e9513712afa52a054ca896406a",
+        "baseline_sha256": "5dc6d77fa046c2f04a50354be7f7961caf86f6e9513712afa52a054ca896406a"
+      },
+      "src/icl_reward/rlinf_reward.py": {
+        "matches": true,
+        "production_sha256": "3c85ef70b2cba07d1967073e6176ff638e7840c57d2855ab28732a5e40bcf496",
+        "baseline_sha256": "3c85ef70b2cba07d1967073e6176ff638e7840c57d2855ab28732a5e40bcf496"
+      }
+    },
+    "candidate_sha256": {
+      "src/icl_reward/http.py": "5bbd1452d03ef19e7ca3783a8461c6dedf1e3b871701efb867f97489fa15ba79",
+      "src/icl_reward/rlinf_reward.py": "0cc8191f8fcfa5605c25df2970d20d191f308ae8833aecd7d15c27d6387dc84d",
+      "tests/test_reward_history_sampling.py": "7a56ca46831f5bff15d478c7bb833b68f67a8fe110e50080c246dff823d9bc8c"
+    },
+    "benchmark": "/home/yifei/icr/outputs/performance_20261129_context_cache/history_benchmark.json"
+  },
+  "history_benchmark": {
+    "timestamp_utc": "2026-11-29T04:54:47.347180+00:00",
+    "python": "3.11.15 (main, May 10 2026, 19:28:18) [Clang 22.1.3 ]",
+    "numpy": "1.26.4",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.39",
+    "frame_shape_hwc": [
+      240,
+      320,
+      3
+    ],
+    "frame_dtype": "uint8",
+    "maximum_sampled_frames": 8,
+    "distinct_frame_arrays": true,
+    "seed": 20261129,
+    "repeats_per_single_prefix": 9,
+    "cpu_only": true,
+    "network_calls": 0,
+    "conditions": "Production training left running unchanged; this is a CPU microbenchmark, not an isolated whole-training benchmark. Cases alternate method order after warm calls. History allocation is excluded; only selecting and stacking the reward prefix is timed.",
+    "interpretation": "Speedups apply to history sampling only. Saved CPU work across eight episodes is not an eightfold wall-time prediction because ranks overlap and other collection stages dominate.",
+    "single_prefix_cases": [
+      {
+        "legacy_stack_all_then_sample": {
+          "median_ms": 0.004107,
+          "min_ms": 0.003285,
+          "max_ms": 0.067531,
+          "all_ms": [
+            0.067531,
+            0.010656,
+            0.005668,
+            0.004107,
+            0.003626,
+            0.004437,
+            0.003795,
+            0.003545,
+            0.003285
+          ]
+        },
+        "candidate_sample_then_stack": {
+          "median_ms": 0.004136,
+          "min_ms": 0.003776,
+          "max_ms": 0.011437,
+          "all_ms": [
+            0.011437,
+            0.006079,
+            0.005358,
+            0.004136,
+            0.003886,
+            0.005518,
+            0.004026,
+            0.004127,
+            0.003776
+          ]
+        },
+        "sampling_speedup": 0.9929883945841393,
+        "history_frames": 1,
+        "legacy_stack_bytes": 230400,
+        "candidate_stack_bytes": 230400,
+        "pixels_bitwise_equal": true
+      },
+      {
+        "legacy_stack_all_then_sample": {
+          "median_ms": 0.032619,
+          "min_ms": 0.031477,
+          "max_ms": 0.095293,
+          "all_ms": [
+            0.095293,
+            0.035023,
+            0.03338,
+            0.034632,
+            0.032619,
+            0.031768,
+            0.031678,
+            0.031477,
+            0.031487
+          ]
+        },
+        "candidate_sample_then_stack": {
+          "median_ms": 0.032349,
+          "min_ms": 0.031527,
+          "max_ms": 0.043456,
+          "all_ms": [
+            0.043456,
+            0.036655,
+            0.034271,
+            0.03301,
+            0.032308,
+            0.032349,
+            0.032069,
+            0.032078,
+            0.031527
+          ]
+        },
+        "sampling_speedup": 1.0083464712974126,
+        "history_frames": 8,
+        "legacy_stack_bytes": 1843200,
+        "candidate_stack_bytes": 1843200,
+        "pixels_bitwise_equal": true
+      },
+      {
+        "legacy_stack_all_then_sample": {
+          "median_ms": 0.074962,
+          "min_ms": 0.070326,
+          "max_ms": 0.140361,
+          "all_ms": [
+            0.140361,
+            0.083515,
+            0.07988,
+            0.072058,
+            0.073982,
+            0.086911,
+            0.072509,
+            0.070326,
+            0.074962
+          ]
+        },
+        "candidate_sample_then_stack": {
+          "median_ms": 0.042203,
+          "min_ms": 0.039759,
+          "max_ms": 0.056665,
+          "all_ms": [
+            0.056665,
+            0.046369,
+            0.042203,
+            0.04033,
+            0.055533,
+            0.055584,
+            0.040001,
+            0.039759,
+            0.040481
+          ]
+        },
+        "sampling_speedup": 1.7762244390209228,
+        "history_frames": 9,
+        "legacy_stack_bytes": 2073600,
+        "candidate_stack_bytes": 1843200,
+        "pixels_bitwise_equal": true
+      },
+      {
+        "legacy_stack_all_then_sample": {
+          "median_ms": 0.118168,
+          "min_ms": 0.11289,
+          "max_ms": 0.298569,
+          "all_ms": [
+            0.298569,
+            0.229326,
+            0.152339,
+            0.118749,
+            0.115464,
+            0.113311,
+            0.11289,
+            0.118168,
+            0.116846
+          ]
+        },
+        "candidate_sample_then_stack": {
+          "median_ms": 0.039619,
+          "min_ms": 0.038027,
+          "max_ms": 0.119359,
+          "all_ms": [
+            0.110096,
+            0.119359,
+            0.045028,
+            0.04005,
+            0.039619,
+            0.038498,
+            0.038648,
+            0.038027,
+            0.038799
+          ]
+        },
+        "sampling_speedup": 2.982609354097781,
+        "history_frames": 21,
+        "legacy_stack_bytes": 4838400,
+        "candidate_stack_bytes": 1843200,
+        "pixels_bitwise_equal": true
+      },
+      {
+        "legacy_stack_all_then_sample": {
+          "median_ms": 0.715556,
+          "min_ms": 0.661986,
+          "max_ms": 0.901196,
+          "all_ms": [
+            0.901196,
+            0.860836,
+            0.745912,
+            0.727415,
+            0.661986,
+            0.715556,
+            0.679062,
+            0.673774,
+            0.677609
+          ]
+        },
+        "candidate_sample_then_stack": {
+          "median_ms": 0.063185,
+          "min_ms": 0.055273,
+          "max_ms": 0.080341,
+          "all_ms": [
+            0.080341,
+            0.062014,
+            0.068433,
+            0.063185,
+            0.062514,
+            0.055273,
+            0.071618,
+            0.057636,
+            0.067311
+          ]
+        },
+        "sampling_speedup": 11.324776450106828,
+        "history_frames": 101,
+        "legacy_stack_bytes": 23270400,
+        "candidate_stack_bytes": 1843200,
+        "pixels_bitwise_equal": true
+      },
+      {
+        "legacy_stack_all_then_sample": {
+          "median_ms": 3.711404,
+          "min_ms": 3.337412,
+          "max_ms": 4.520522,
+          "all_ms": [
+            3.884385,
+            3.541478,
+            3.337412,
+            3.889623,
+            3.467156,
+            3.368368,
+            4.520522,
+            4.494532,
+            3.711404
+          ]
+        },
+        "candidate_sample_then_stack": {
+          "median_ms": 0.110406,
+          "min_ms": 0.070857,
+          "max_ms": 0.19949,
+          "all_ms": [
+            0.122274,
+            0.084868,
+            0.110406,
+            0.070857,
+            0.123185,
+            0.078858,
+            0.19949,
+            0.084347,
+            0.180162
+          ]
+        },
+        "sampling_speedup": 33.615962900567,
+        "history_frames": 201,
+        "legacy_stack_bytes": 46310400,
+        "candidate_stack_bytes": 1843200,
+        "pixels_bitwise_equal": true
+      },
+      {
+        "legacy_stack_all_then_sample": {
+          "median_ms": 6.864758,
+          "min_ms": 6.314741,
+          "max_ms": 9.226742,
+          "all_ms": [
+            7.590802,
+            9.226742,
+            7.449138,
+            6.436424,
+            6.514752,
+            6.48699,
+            6.314741,
+            6.864758,
+            7.606214
+          ]
+        },
+        "candidate_sample_then_stack": {
+          "median_ms": 0.117697,
+          "min_ms": 0.07284,
+          "max_ms": 0.148123,
+          "all_ms": [
+            0.148123,
+            0.09297,
+            0.126491,
+            0.07284,
+            0.117697,
+            0.073521,
+            0.130286,
+            0.090556,
+            0.128804
+          ]
+        },
+        "sampling_speedup": 58.32568374724929,
+        "history_frames": 401,
+        "legacy_stack_bytes": 92390400,
+        "candidate_stack_bytes": 1843200,
+        "pixels_bitwise_equal": true
+      },
+      {
+        "legacy_stack_all_then_sample": {
+          "median_ms": 11.812914,
+          "min_ms": 10.336292,
+          "max_ms": 17.250625,
+          "all_ms": [
+            10.336292,
+            11.262125,
+            17.250625,
+            14.518295,
+            12.456923,
+            11.812914,
+            11.464399,
+            11.727015,
+            12.273177
+          ]
+        },
+        "candidate_sample_then_stack": {
+          "median_ms": 0.129084,
+          "min_ms": 0.073812,
+          "max_ms": 0.184217,
+          "all_ms": [
+            0.151949,
+            0.073812,
+            0.184217,
+            0.12016,
+            0.160501,
+            0.117216,
+            0.129084,
+            0.083887,
+            0.153521
+          ]
+        },
+        "sampling_speedup": 91.51338663196057,
+        "history_frames": 601,
+        "legacy_stack_bytes": 138470400,
+        "candidate_stack_bytes": 1843200,
+        "pixels_bitwise_equal": true
+      },
+      {
+        "legacy_stack_all_then_sample": {
+          "median_ms": 25.071604,
+          "min_ms": 24.093742,
+          "max_ms": 32.636906,
+          "all_ms": [
+            29.019403,
+            25.071604,
+            24.093742,
+            24.81742,
+            24.264068,
+            24.375686,
+            26.932433,
+            32.636906,
+            27.195168
+          ]
+        },
+        "candidate_sample_then_stack": {
+          "median_ms": 0.13957,
+          "min_ms": 0.069093,
+          "max_ms": 0.174933,
+          "all_ms": [
+            0.173121,
+            0.081453,
+            0.14001,
+            0.071598,
+            0.141993,
+            0.069093,
+            0.13957,
+            0.071638,
+            0.174933
+          ]
+        },
+        "sampling_speedup": 179.6346206204772,
+        "history_frames": 1501,
+        "legacy_stack_bytes": 345830400,
+        "candidate_stack_bytes": 1843200,
+        "pixels_bitwise_equal": true
+      }
+    ],
+    "growing_600_action_episode": {
+      "legacy_stack_all_then_sample": {
+        "median_ms": 186.45233,
+        "min_ms": 169.538754,
+        "max_ms": 192.012176,
+        "all_ms": [
+          186.45233,
+          188.106259,
+          192.012176,
+          181.215473,
+          169.538754
+        ]
+      },
+      "candidate_sample_then_stack": {
+        "median_ms": 1.993399,
+        "min_ms": 1.513768,
+        "max_ms": 3.676863,
+        "all_ms": [
+          3.676863,
+          2.715686,
+          1.965287,
+          1.513768,
+          1.993399
+        ]
+      },
+      "action_cap": 600,
+      "action_chunk": 20,
+      "prefix_lengths": [
+        21,
+        41,
+        61,
+        81,
+        101,
+        121,
+        141,
+        161,
+        181,
+        201,
+        221,
+        241,
+        261,
+        281,
+        301,
+        321,
+        341,
+        361,
+        381,
+        401,
+        421,
+        441,
+        461,
+        481,
+        501,
+        521,
+        541,
+        561,
+        581,
+        601
+      ],
+      "repeats": 5,
+      "legacy_stack_bytes_per_episode": 2149632000,
+      "candidate_stack_bytes_per_episode": 55296000,
+      "sampling_speedup": 93.53487686108,
+      "saved_cpu_ms_per_episode": 184.45893099999998
+    }
+  },
+  "context_validation": {
+    "schema_version": 1,
+    "verified_at_utc": "2026-11-29T04:56:58.169956+00:00",
+    "gpu_inference_performed": false,
+    "production_requests_performed": false,
+    "production_files_modified": false,
+    "files": {
+      "candidate/third_party/robometer_v2/robometer/data/collators/rbm_heads.py": "1b198fc2c53c9b4c3a4a29c305449743e8a4e050a44ea3c7c44e32873ad20943",
+      "candidate/third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py": "753d6add0946c51cbba95a13d2ea0ef69bcc5449610837d14ee095bc7c6597ce",
+      "candidate/tests/test_context_preprocessing_cache.py": "af19b77c115bd6fbc1bb1225209306c74a2ad257bca301b1e139e841baa9007d"
+    },
+    "tests": [
+      {
+        "command": "ICON_TEST_PROCESSOR=/home/yifei/icr/checkpoints/Qwen3-VL-4B-Instruct CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1 MPLCONFIGDIR=/tmp/icr_context_cache_mpl OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 /home/yifei/icr/.venv-icon/bin/python outputs/performance_20261129_context_cache/candidate/tests/test_context_preprocessing_cache.py -q",
+        "exit_code": 0,
+        "passed": 10,
+        "skipped": 0,
+        "test_body_seconds": 5.227
+      },
+      {
+        "command": "ICON_TEST_PROCESSOR=/home/yifei/icr/checkpoints/Qwen3-VL-4B-Instruct CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 /home/yifei/icr/rlinf/bin/python -m pytest -q outputs/performance_20261129_context_cache/candidate/tests/test_context_preprocessing_cache.py",
+        "exit_code": 0,
+        "passed": 0,
+        "skipped": 10,
+        "seconds": 2.76,
+        "reason": "RLInf environment lacks Qwen3-VL processor dependencies; clean SkipTest at class setup"
+      },
+      {
+        "command": "CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1 /home/yifei/icr/.venv-icon/bin/python outputs/performance_20261129_context_cache/candidate/tests/test_context_preprocessing_cache.py -q",
+        "exit_code": 0,
+        "passed": 0,
+        "skipped_classes": 1,
+        "reason": "No ICON_TEST_PROCESSOR supplied and candidate checkout has no local processor artifact; clean SkipTest"
+      }
+    ],
+    "coverage": [
+      "Exact cold/warm CPU processor tensor parity, 1/2/8 query frames",
+      "Selected left/right context, mixed and swapped order, changed instructions",
+      "Raw context mutation with stale claimed SHA, output tensor/PIL mutation",
+      "Processor configuration invalidation, including mutation between prepare/process",
+      "Entry/byte limits, clear and deepcopy",
+      "Training/no-context and unsupported processor fallbacks",
+      "Concurrent collators sharing unchanged original processor",
+      "Custom context image resize options safely fall back with exact baseline parity"
+    ]
+  },
+  "processor_benchmark": {
+    "started_at_utc": "2026-11-29T04:57:03.150498+00:00",
+    "scope": "CPU full progress collation only; no model, GPU, HTTP, simulator, or optimizer",
+    "production_queue_running": true,
+    "source_root": "/home/yifei/icr/outputs/performance_20261129_context_cache/candidate",
+    "source_sha256": {
+      "third_party/robometer_v2/robometer/data/collators/rbm_heads.py": "1b198fc2c53c9b4c3a4a29c305449743e8a4e050a44ea3c7c44e32873ad20943",
+      "third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py": "753d6add0946c51cbba95a13d2ea0ef69bcc5449610837d14ee095bc7c6597ce"
+    },
+    "config": "/home/yifei/icr/checkpoints/ICON-4B-inference/config.yaml",
+    "context_bank": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/inputs/contexts/handover_mic/manifest.json",
+    "processor_class": "Qwen3VLProcessor",
+    "image_processor_class": "Qwen2VLImageProcessorFast",
+    "torch_version": "2.8.0+cu128",
+    "torch_num_threads": 1,
+    "context_identities": {
+      "right": "915936cfd7ef537d553c2f99c1523c28089364df4446c3c19fd6ed7b22f1f8ee",
+      "left": "3eecc0c5373f985bea9c19413ec9d7c60bf2ad90440dba956e8369ddf97f2bab"
+    },
+    "parity_cases": [
+      {
+        "batch_size": 2,
+        "query_frames": 1,
+        "context_order": [
+          "left",
+          "right"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 2,
+        "query_frames": 1,
+        "context_order": [
+          "right",
+          "left"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 2,
+        "query_frames": 2,
+        "context_order": [
+          "left",
+          "right"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 2,
+        "query_frames": 2,
+        "context_order": [
+          "right",
+          "left"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 2,
+        "query_frames": 8,
+        "context_order": [
+          "left",
+          "right"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 2,
+        "query_frames": 8,
+        "context_order": [
+          "right",
+          "left"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 4,
+        "query_frames": 1,
+        "context_order": [
+          "left",
+          "right",
+          "left",
+          "right"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 4,
+        "query_frames": 1,
+        "context_order": [
+          "right",
+          "left",
+          "right",
+          "left"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 4,
+        "query_frames": 2,
+        "context_order": [
+          "left",
+          "right",
+          "left",
+          "right"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 4,
+        "query_frames": 2,
+        "context_order": [
+          "right",
+          "left",
+          "right",
+          "left"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 4,
+        "query_frames": 8,
+        "context_order": [
+          "left",
+          "right",
+          "left",
+          "right"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 4,
+        "query_frames": 8,
+        "context_order": [
+          "right",
+          "left",
+          "right",
+          "left"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 8,
+        "query_frames": 1,
+        "context_order": [
+          "left",
+          "right",
+          "left",
+          "right",
+          "left",
+          "right",
+          "left",
+          "right"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 8,
+        "query_frames": 1,
+        "context_order": [
+          "right",
+          "left",
+          "right",
+          "left",
+          "right",
+          "left",
+          "right",
+          "left"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 8,
+        "query_frames": 2,
+        "context_order": [
+          "left",
+          "right",
+          "left",
+          "right",
+          "left",
+          "right",
+          "left",
+          "right"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 8,
+        "query_frames": 2,
+        "context_order": [
+          "right",
+          "left",
+          "right",
+          "left",
+          "right",
+          "left",
+          "right",
+          "left"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 8,
+        "query_frames": 8,
+        "context_order": [
+          "left",
+          "right",
+          "left",
+          "right",
+          "left",
+          "right",
+          "left",
+          "right"
+        ],
+        "passed": true
+      },
+      {
+        "batch_size": 8,
+        "query_frames": 8,
+        "context_order": [
+          "right",
+          "left",
+          "right",
+          "left",
+          "right",
+          "left",
+          "right",
+          "left"
+        ],
+        "passed": true
+      }
+    ],
+    "timings": [
+      {
+        "batch_size": 2,
+        "query_frames": 8,
+        "logical_samples": 8,
+        "requests_per_iteration": 4,
+        "timings_seconds": {
+          "baseline": [
+            0.24656577268615365,
+            0.2685733702965081,
+            0.2616086844354868,
+            0.3231594618409872,
+            0.29841845016926527,
+            0.33489387203007936,
+            0.31244498305022717,
+            0.27189788967370987,
+            0.3178111230954528
+          ],
+          "cached": [
+            0.11100854491814971,
+            0.11142293782904744,
+            0.12605632282793522,
+            0.12681414419785142,
+            0.12598455604165792,
+            0.12744634738191962,
+            0.11358843138441443,
+            0.1328103942796588,
+            0.10994043992832303
+          ]
+        },
+        "baseline_median_seconds": 0.29841845016926527,
+        "cached_median_seconds": 0.12598455604165792,
+        "reduction_percent": 57.782584833411434,
+        "baseline_median_request_seconds": 0.07460461254231632,
+        "cached_median_request_seconds": 0.03149613901041448,
+        "cached_ms_per_query": 15.74806950520724,
+        "cache": {
+          "enabled": true,
+          "implementation": "qwen3-selected-context-preprocessing-v1",
+          "entries": 2,
+          "bytes": 39076224,
+          "max_entries": 8,
+          "max_bytes": 268435456,
+          "context_misses": 2,
+          "context_resizes": 2,
+          "tensor_misses": 2,
+          "processed_batches": 56,
+          "context_hits": 110,
+          "tensor_hits": 110
+        }
+      },
+      {
+        "batch_size": 4,
+        "query_frames": 8,
+        "logical_samples": 8,
+        "requests_per_iteration": 2,
+        "timings_seconds": {
+          "baseline": [
+            0.33409068221226335,
+            0.3393835132010281,
+            0.3185970648191869,
+            0.30473342072218657,
+            0.30830696411430836,
+            0.3456843947060406,
+            0.3191588269546628,
+            0.3336748550646007,
+            0.32696799701079726
+          ],
+          "cached": [
+            0.19799522031098604,
+            0.2329689208418131,
+            0.19953714311122894,
+            0.19904905697330832,
+            0.20387696800753474,
+            0.21757514402270317,
+            0.19813015591353178,
+            0.21941726002842188,
+            0.20179987279698253
+          ]
+        },
+        "baseline_median_seconds": 0.32696799701079726,
+        "cached_median_seconds": 0.20179987279698253,
+        "reduction_percent": 38.28146037475386,
+        "baseline_median_request_seconds": 0.16348399850539863,
+        "cached_median_request_seconds": 0.10089993639849126,
+        "cached_ms_per_query": 25.224984099622816,
+        "cache": {
+          "enabled": true,
+          "implementation": "qwen3-selected-context-preprocessing-v1",
+          "entries": 2,
+          "bytes": 39076224,
+          "max_entries": 8,
+          "max_bytes": 268435456,
+          "context_misses": 2,
+          "context_resizes": 2,
+          "tensor_misses": 2,
+          "processed_batches": 90,
+          "context_hits": 246,
+          "tensor_hits": 246
+        }
+      },
+      {
+        "batch_size": 8,
+        "query_frames": 8,
+        "logical_samples": 8,
+        "requests_per_iteration": 1,
+        "timings_seconds": {
+          "baseline": [
+            0.3427559710107744,
+            0.33790132077410817,
+            0.3422047938220203,
+            0.3295381013303995,
+            0.3179548103362322,
+            0.34254961693659425,
+            0.34429889218881726,
+            0.33953864639624953,
+            0.32635469269007444
+          ],
+          "cached": [
+            0.2333173891529441,
+            0.23166550183668733,
+            0.2380488752387464,
+            0.23318761494010687,
+            0.21913955314084888,
+            0.24105748673900962,
+            0.2306017354130745,
+            0.22714552003890276,
+            0.2349444548599422
+          ]
+        },
+        "baseline_median_seconds": 0.33953864639624953,
+        "cached_median_seconds": 0.23318761494010687,
+        "reduction_percent": 31.32221695082937,
+        "baseline_median_request_seconds": 0.33953864639624953,
+        "cached_median_request_seconds": 0.23318761494010687,
+        "cached_ms_per_query": 29.14845186751336,
+        "cache": {
+          "enabled": true,
+          "implementation": "qwen3-selected-context-preprocessing-v1",
+          "entries": 2,
+          "bytes": 39076224,
+          "max_entries": 8,
+          "max_bytes": 268435456,
+          "context_misses": 2,
+          "context_resizes": 2,
+          "tensor_misses": 2,
+          "processed_batches": 113,
+          "context_hits": 430,
+          "tensor_hits": 430
+        }
+      }
+    ],
+    "passed": true,
+    "checked_tensor_fields": [
+      "attention_mask",
+      "context_frame_counts",
+      "context_progress_token_counts",
+      "image_grid_thw",
+      "input_ids",
+      "pixel_values"
+    ],
+    "checked_other_fields": [
+      "context_condition_used",
+      "language_condition_used",
+      "resample_attempts"
+    ],
+    "completed_at_utc": "2026-11-29T04:57:24.962320+00:00"
+  },
+  "kv_regression": {
+    "passed": 15,
+    "seconds": 0.39,
+    "scope": "Tiny real Qwen3-VL CPU, existing context KV tests; no production weights/inference"
+  },
+  "gpu_availability": {
+    "schema_version": 1,
+    "captured_at_utc": "2026-11-29T04:51:58.534025+00:00",
+    "scope": "Passive host GPU/process/lock and existing log audit. No inference requests, model loads, process changes or pinned-source edits.",
+    "production": {
+      "status_path": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/experiment_status.json",
+      "stage": "handover_mic/icon/train",
+      "global_step": 184,
+      "maximum_steps": 400,
+      "processes": {
+        "supervisor_pid": {
+          "pid": 3183777,
+          "alive": true,
+          "command": "/home/yifei/icr/rlinf/bin/python -u /home/yifei/icr/scripts/run_motus_task_suite.py --output-root /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125"
+        },
+        "child_pid": {
+          "pid": 2478332,
+          "alive": true,
+          "command": "/home/yifei/icr/rlinf/bin/python -u /home/yifei/icr/third_party/rlinf/examples/embodiment/train_embodied_agent.py --config-path /home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/configurations/handover_mic --config-name icon_train_env8 hydra.run.dir=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/05_handover_mic/icon/train hydra.output_subdir=null"
+        },
+        "owned_reward_pid": {
+          "pid": 2465718,
+          "alive": true,
+          "command": "/home/yifei/icr/.venv-icon/bin/python -u -m robometer.evals.eval_server model_path=/home/yifei/icr/checkpoints/ICON-4B-inference context_demo_path=null context_match_mode=arm context_demo_bank_path=/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/inputs/contexts/handover_mic/manifest.json context_kv_cache=true context_kv_cache_max_entries=8 context_kv_cache_max_mib=1024 num_gpus=1 max_workers=1 batch_size=4 server_url=127.0.0.1 server_port=8002"
+        }
+      }
+    },
+    "gpu_experiment_lock": {
+      "path": "/home/yifei/icr/outputs/.motus_gpu_experiment.lock",
+      "held": true,
+      "probe": "Read-only open; nonblocking flock probe, released immediately if free."
+    },
+    "gpu_snapshot": [
+      {
+        "index": "0",
+        "name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+        "memory.total [MiB]": "97887",
+        "memory.used [MiB]": "33491",
+        "utilization.gpu [%]": "41"
+      },
+      {
+        "index": "1",
+        "name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+        "memory.total [MiB]": "97887",
+        "memory.used [MiB]": "27086",
+        "utilization.gpu [%]": "51"
+      }
+    ],
+    "compute_process_snapshot": [
+      {
+        "pid": "2465718",
+        "process_name": "/home/yifei/icr/.venv-icon/bin/python",
+        "used_gpu_memory [MiB]": "11590",
+        "gpu_uuid": "GPU-c1b88f39-fe61-0353-5781-d6238e1059c2"
+      },
+      {
+        "pid": "2481898",
+        "process_name": "ray::EmbodiedSACFSDPPolicy.recv_rollout_trajectories",
+        "used_gpu_memory [MiB]": "5480",
+        "gpu_uuid": "GPU-c1b88f39-fe61-0353-5781-d6238e1059c2"
+      },
+      {
+        "pid": "2481901",
+        "process_name": "ray::MultiStepRolloutWorker.generate",
+        "used_gpu_memory [MiB]": "8504",
+        "gpu_uuid": "GPU-c1b88f39-fe61-0353-5781-d6238e1059c2"
+      },
+      {
+        "pid": "2481904",
+        "process_name": "ray::EnvWorker.interact",
+        "used_gpu_memory [MiB]": "7152",
+        "gpu_uuid": "GPU-c1b88f39-fe61-0353-5781-d6238e1059c2"
+      },
+      {
+        "pid": "2481909",
+        "process_name": "ray::EmbodiedRewardWorker.compute_rewards",
+        "used_gpu_memory [MiB]": "620",
+        "gpu_uuid": "GPU-c1b88f39-fe61-0353-5781-d6238e1059c2"
+      },
+      {
+        "pid": "57054",
+        "process_name": "/opt/google/chrome/chrome",
+        "used_gpu_memory [MiB]": "369",
+        "gpu_uuid": "GPU-f5035f33-f603-d958-fa8f-cd19104074a6"
+      },
+      {
+        "pid": "2481900",
+        "process_name": "ray::EmbodiedSACFSDPPolicy.recv_rollout_trajectories",
+        "used_gpu_memory [MiB]": "6996",
+        "gpu_uuid": "GPU-f5035f33-f603-d958-fa8f-cd19104074a6"
+      },
+      {
+        "pid": "2481903",
+        "process_name": "ray::MultiStepRolloutWorker.generate",
+        "used_gpu_memory [MiB]": "8644",
+        "gpu_uuid": "GPU-f5035f33-f603-d958-fa8f-cd19104074a6"
+      },
+      {
+        "pid": "2481907",
+        "process_name": "ray::EnvWorker.interact",
+        "used_gpu_memory [MiB]": "7152",
+        "gpu_uuid": "GPU-f5035f33-f603-d958-fa8f-cd19104074a6"
+      }
+    ],
+    "benchmark_decision": {
+      "run_now": false,
+      "skipped_tests": [
+        "request_batch_size_2_4_8",
+        "two_reward_replicas"
+      ],
+      "reasons": [
+        "The live production queue owns the global GPU experiment lock.",
+        "Both GPUs have active production actor, rollout and simulator workers; spare VRAM is not idle compute.",
+        "New inference traffic or replica loading would contend with production and invalidate a controlled timing comparison.",
+        "User requested skipping GPU benchmarks when they would disrupt the current experiment."
+      ]
+    },
+    "passive_http_baseline": {
+      "source_log": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/tasks/05_handover_mic/icon/service/session_1795908459192390482/service.log",
+      "log_prefix_bytes_inspected": 4194162,
+      "completed_jobs": 1000,
+      "first_job": 19888,
+      "last_job": 20887,
+      "first_log_time": "2026-11-29 12:36:01",
+      "last_log_time": "2026-11-29 12:51:56",
+      "by_actual_request_batch_size": {
+        "1": {
+          "completed_jobs": 59,
+          "mean_seconds": 0.1238813559322034,
+          "median_seconds": 0.124,
+          "p95_seconds": 0.135,
+          "minimum_seconds": 0.108,
+          "maximum_seconds": 0.139
+        },
+        "2": {
+          "completed_jobs": 941,
+          "mean_seconds": 0.22728480340063761,
+          "median_seconds": 0.228,
+          "p95_seconds": 0.239,
+          "minimum_seconds": 0.151,
+          "maximum_seconds": 0.42
+        }
+      },
+      "scope_limitations": [
+        "Existing production traffic, not a controlled benchmark.",
+        "processing_time starts after acquiring a GPU; excludes GPU-pool wait, HTTP parsing/upload and client serialization.",
+        "Includes context attachment, CPU collation and model execution under production contention; query lengths/cache warmth may differ.",
+        "No batch4/batch8 or two-replica speedup measured.",
+        "Use one Completed log line per job: gpu_status total_requests and total_processing_time are incremented in both try and finally for successful requests."
+      ]
+    },
+    "future_recommendation": {
+      "batch_control": "Actual HTTP request batching is reward.model.max_request_batch_size. Server batch_size=4 is not used to split the HTTP evaluation batch.",
+      "existing_two_gpu_backend": "num_gpus=2,max_workers=2 already creates full independent model/collator/KV-cache replicas per GPU, not tensor parallelism; one URL routes whole concurrent requests through the GPU pool.",
+      "separate_replicas": "Two processes with CUDA_VISIBLE_DEVICES=0 and1, num_gpus=1,max_workers=1, distinct free ports and identical source/model/context identities provide process isolation. Require a bounded client router to both endpoints.",
+      "necessary_client_change": "RobometerClient.predict currently issues synchronous sequential subrequests. Add at most two simultaneous requests with separate HTTP sessions per worker/endpoint; preserve equal-shape grouping, original sample order, validation, timeouts and failure propagation. Merely loading a second replica does not create parallel work.",
+      "fair_future_benchmark": "After production releases the lock, use a fresh output and candidate snapshot; compare batch limits2,4,8 on the same logical set of8 real causal query prefixes, fixed model/context/precision. Measure reset1-frame and endpoint8-frame groups separately, cold/warm-cache cases, client wall-clock p50/p95 and samples/s, per-device peak memory, actual request concurrency/GPU assignment, and numerical parity. Warm each replica/context/instruction key. Then compare one versus two replicas using the same total8 queries and bounded2-request concurrency.",
+      "measurement_pitfall": "The existing KV-cache script only has batch1/2 cases and times synchronized model forwards, with collation separately; its results cannot substitute for an HTTP2/4/8 or two-replica end-to-end benchmark."
+    },
+    "source_references": [
+      "src/icl_reward/http.py:101-107",
+      "third_party/rlinf/rlinf/workers/reward/reward_worker.py:293-302",
+      "third_party/robometer_v2/robometer/evals/eval_server.py:439-461",
+      "third_party/robometer_v2/robometer/evals/eval_server.py:556-567",
+      "scripts/benchmark_icon_context_kv_cache.py:180-190"
+    ]
+  },
+  "patch_validation": {
+    "scope": "Disposable fixture only; no production edits",
+    "patch_applies_and_output_hashes_match": true,
+    "reapply_with_changed_base_refused": true,
+    "files": [
+      "src/icl_reward/http.py",
+      "src/icl_reward/rlinf_reward.py",
+      "tests/test_context_preprocessing_cache.py",
+      "tests/test_reward_history_sampling.py",
+      "third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py",
+      "third_party/robometer_v2/robometer/data/collators/rbm_heads.py"
+    ],
+    "passed": true
+  },
+  "production_pins_after": {
+    "checked_at_utc": "2026-11-29T04:58:05.357420+00:00",
+    "files_checked": 2163,
+    "mismatches": [],
+    "passed": true
+  },
+  "production_apply_guard": {
+    "exit_code": 2,
+    "result": "Refused because production queue holds experiment lock; no source changed"
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "task": "shake_bottle",
+  "set_id": 0,
+  "episodes": 150,
+  "held_out_sha256": "85785637839942e87998048f7bf424fe09b51f103885992a864bf3d6a77f8d15",
+  "provenance": "historical_suite",
+  "actual_seed_overrides": {
+    "100100010": 100100011,
+    "100100015": 100100017,
+    "100100022": 100100023,
+    "100100025": 100100026,
+    "100100031": 100100032,
+    "100100037": 100100038,
+    "100100039": 100100040,
+    "100100041": 100100042,
+    "100100044": 100100045,
+    "100100053": 100100054,
+    "100100060": 100100063,
+    "100100061": 100100063,
+    "100100066": 100100067,
+    "100100076": 100100077,
+    "100100078": 100100079,
+    "100100086": 100100087,
+    "100100089": 100100090,
+    "100100091": 100100093,
+    "100100092": 100100093,
+    "100100094": 100100095,
+    "100100096": 100100099,
+    "100100097": 100100099,
+    "100100112": 100100113,
+    "100100114": 100100117,
+    "100100115": 100100117,
+    "100100116": 100100117,
+    "100100121": 100100122,
+    "100100127": 100100130,
+    "100100128": 100100130,
+    "100100132": 100100133,
+    "100100138": 100100140,
+    "100100144": 100100145,
+    "100100149": 100100150,
+    "100100153": 100100154,
+    "100100158": 100100159,
+    "100100161": 100100163,
+    "100100162": 100100163,
+    "100100175": 100100176,
+    "100100177": 100100178,
+    "100100179": 100100180,
+    "100100185": 100100186,
+    "100100188": 100100190,
+    "100100189": 100100190,
+    "100100194": 100100198,
+    "100100196": 100100198,
+    "100100206": 100100207,
+    "100100212": 100100213,
+    "100100216": 100100218,
+    "100200003": 100200006,
+    "100200004": 100200006,
+    "100200005": 100200006,
+    "100200024": 100200026
+  },
+  "unique_actual_scenes": 116,
+  "original_scene_table": "outputs/experiments/motus_50tasks/batch01_20261125/inputs/seeds/validated/shake_bottle.json",
+  "original_validation_sha256": "631ff707b2417a7c43f7c56e0eab18ee943da45f9671db655879e22ab280488e",
+  "original_validation_method": "upstream_expert_seed_table_first_150",
+  "mapping_evidence": "Verified ordered native +1 reset retries on both ranks in all four official evaluations, including the final wraparound reset. Cross-checked the resulting mapping against independent sampled-evaluation episode records.",
+  "official_evaluations": {
+    "motus": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/motus/eval",
+      "process_log_sha256": "b307689158d53f8be693b9efc4bf78aa1ad7baec65145f151392d60ae3158779",
+      "completed_json_sha256": "8210170af04882989c5140c7fb2f661930c11f6c0ae4d914da9143d13bfc21b7",
+      "successes": 92
+    },
+    "simulator": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/simulator/eval",
+      "process_log_sha256": "879ee88ec14e912962317385f95591a2634e0c2b3638a890f7f358008a8285b6",
+      "completed_json_sha256": "2e606884d7aa66bb1a8cc8b462fec7a68b9d42a53af2dd7eb5dab3844ed1e003",
+      "successes": 103
+    },
+    "icon": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/icon/eval",
+      "process_log_sha256": "28ca755bdc213bf2b10053848632e081d7bc5c69af1c66b94f69c4dc0fdb6f4b",
+      "completed_json_sha256": "0bf211e2b50d69bc549cceceaae839ef2fab303e59a986f6df8cb9b04a7d2791",
+      "successes": 111
+    },
+    "robometer": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/tasks/02_shake_bottle/robometer/eval",
+      "process_log_sha256": "3007ef5022cedc554190c96ff6085ca0d26112a459805eb67da591d49cfac243",
+      "completed_json_sha256": "db404310dead4ff7db81b467bfadca61d200f97d6e51552da3e6a24aab220dec",
+      "successes": 100
+    }
+  },
+  "sampled_scene_cross_checks": {
+    "simulator": {
+      "episodes": 150,
+      "episode_results_csv_sha256": "738b6996f1f16a68786e18d7e0d01b9a68c95346af5d02d69fd5ce0e9c3e3167"
+    },
+    "icon": {
+      "episodes": 150,
+      "episode_results_csv_sha256": "91924fef2eda72cfc4dce839a95cb3c55328f7c342bcf034c853da999c640fb8"
+    },
+    "robometer": {
+      "episodes": 150,
+      "episode_results_csv_sha256": "63f0e6cdb12be249c167fe3638b136666859064762b65e1d92ddedb03ff0c0d9"
+    }
+  }
+}

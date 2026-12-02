@@ -1,0 +1,848 @@
+--- a/src/icl_reward/http.py
++++ b/src/icl_reward/http.py
+@@ -4,6 +4,7 @@
+ 
+ import io
+ import json
++from collections.abc import Sequence
+ from dataclasses import dataclass
+ from typing import Any, cast
+ 
+@@ -53,6 +54,27 @@
+     if len(frames) <= max_frames:
+         return frames
+     return frames[np.linspace(0, len(frames) - 1, max_frames, dtype=int)]
++
++
++def sample_prefix_history(frames: Sequence[np.ndarray], max_frames: int) -> np.ndarray:
++    """Sample an already validated RGB history before copying its frame pixels.
++
++    The reward model stores same-shaped uint8 RGB frames after validating each
++    incoming chunk. Select exactly the indices used by :func:`sample_prefix`,
++    then stack only those frames, rather than materializing the growing history.
++    The returned contiguous array owns its data, including short prefixes.
++    """
++    if max_frames < 2:
++        raise ValueError("max_frames must be at least 2 to retain both endpoints")
++    count = len(frames)
++    if not count:
++        raise ValueError("Expected a nonempty RGB frame history")
++    indices = (
++        range(count)
++        if count <= max_frames
++        else np.linspace(0, count - 1, max_frames, dtype=int)
++    )
++    return validate_frames(np.stack([frames[index] for index in indices]))
+ 
+ 
+ class RobometerClient:
+--- a/src/icl_reward/rlinf_reward.py
++++ b/src/icl_reward/rlinf_reward.py
+@@ -9,7 +9,7 @@
+ import torch
+ from rlinf.models.embodiment.reward.base_reward_model import BaseRewardModel
+ 
+-from .http import ProgressSample, RobometerClient, sample_prefix, validate_frames
++from .http import ProgressSample, RobometerClient, sample_prefix_history, validate_frames
+ 
+ 
+ @dataclass
+@@ -328,7 +328,7 @@
+             episode.frames.extend(frame.copy() for frame in real_frames)
+             episode.chunk_index += 1
+             endpoint_index = len(samples)
+-            prefix = sample_prefix(np.stack(episode.frames), self.max_frames)
++            prefix = sample_prefix_history(episode.frames, self.max_frames)
+             samples.append(
+                 ProgressSample(
+                     prefix,
+--- /dev/null
++++ b/tests/test_context_preprocessing_cache.py
+@@ -0,0 +1,203 @@
++"""CPU-only exact tensor tests using the locally installed production processor."""
++import copy
++from concurrent.futures import ThreadPoolExecutor
++import os
++from pathlib import Path
++import sys
++from types import MethodType
++import unittest
++
++os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
++os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
++CANDIDATE = Path(__file__).resolve().parents[1]
++
++
++class ContextPreprocessingTests(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        location = Path(os.environ.get("ICON_TEST_PROCESSOR", str(CANDIDATE / "checkpoints/Qwen3-VL-4B-Instruct")))
++        required = ("preprocessor_config.json", "tokenizer_config.json", "tokenizer.json")
++        if not all((location / name).is_file() for name in required):
++            raise unittest.SkipTest("Local ICON processor unavailable; set ICON_TEST_PROCESSOR")
++        global np, torch, RBMBatchCollator, Trajectory
++        try:
++            import numpy as np
++            import torch
++            from transformers import AutoProcessor, Qwen3VLProcessor
++        except ImportError as error:
++            raise unittest.SkipTest(f"Qwen3-VL processor dependencies unavailable: {error}") from error
++        cls.processor = AutoProcessor.from_pretrained(location, local_files_only=True)
++        if not isinstance(cls.processor, Qwen3VLProcessor):
++            raise unittest.SkipTest("The local processor is not Qwen3VLProcessor")
++        sys.path.insert(0, str(CANDIDATE / "third_party/robometer_v2"))
++        try:
++            from robometer.data.collators.rbm_heads import RBMBatchCollator
++            from robometer.data.dataset_types import Trajectory
++        except ImportError as error:
++            raise unittest.SkipTest(f"ICON collator dependencies unavailable: {error}") from error
++        rng = np.random.default_rng(294)
++        cls.left = rng.integers(0, 256, (8, 240, 320, 3), dtype=np.uint8)
++        cls.right = rng.integers(0, 256, (8, 192, 288, 3), dtype=np.uint8)
++        cls.query = rng.integers(0, 256, (8, 240, 320, 3), dtype=np.uint8)
++
++    def collator(self, **kwargs):
++        return RBMBatchCollator(processor=self.processor,
++            base_model_id="Qwen3-VL-4B-Instruct", use_multi_image=True,
++            use_per_frame_progress_token=True, add_context_progress_tokens=True,
++            conditioning_mode="language_context", include_language_with_context=True,
++            inference=True, **kwargs)
++
++    def samples(self, arms=("left", "right"), query_count=2, instruction="move the can"):
++        return [{"sample_type": "progress", "trajectory": {
++            "task": instruction + f" variant {index}", "frames": self.query[:query_count].copy()},
++            "context_trajectory": {"task": "context task", "id": "selected-demo:" + arm,
++                "frames": (self.left if arm == "left" else self.right).copy(),
++                "metadata": {"context_demo_sha256": arm, "context_object_key": arm}}}
++            for index, arm in enumerate(arms)]
++
++    def assert_inputs_equal(self, first, second):
++        self.assertEqual(set(first), set(second))
++        for key in first:
++            if isinstance(first[key], torch.Tensor):
++                self.assertEqual(first[key].dtype, second[key].dtype, key)
++                self.assertEqual(first[key].device, second[key].device, key)
++                self.assertTrue(torch.equal(first[key], second[key]), key)
++            else:
++                self.assertEqual(first[key], second[key], key)
++
++    def parity(self, collator, samples):
++        collator.context_preprocessing_cache_enabled = False
++        expected = collator(samples)["progress_inputs"]
++        collator.context_preprocessing_cache_enabled = True
++        actual = collator(samples)["progress_inputs"]
++        self.assert_inputs_equal(expected, actual)
++        return actual
++
++    def test_mixed_selected_contexts_orders_and_prompt_query_changes(self):
++        collator = self.collator()
++        for arms, count, prompt in [(('left', 'right'), 1, "first task"),
++                                     (('right', 'left'), 2, "different instruction"),
++                                     (('left', 'left', 'right'), 8, "another task")]:
++            self.parity(collator, self.samples(arms, count, prompt))
++        stats = collator.context_preprocessing_cache_info()
++        self.assertEqual(stats["entries"], 2)
++        self.assertEqual(stats["tensor_misses"], 2)
++        self.assertEqual(stats.get("fallbacks", 0), 0)
++        self.assertGreater(stats["tensor_hits"], 2)
++
++    def test_mutated_raw_context_with_stale_claimed_hash_is_not_reused(self):
++        collator = self.collator()
++        samples = self.samples(("left",))
++        first = self.parity(collator, samples)
++        samples[0]["context_trajectory"]["frames"][:] = 255
++        second = self.parity(collator, samples)
++        self.assertFalse(torch.equal(first["pixel_values"], second["pixel_values"]))
++        self.assertEqual(collator.context_preprocessing_cache_info()["tensor_misses"], 2)
++
++    def test_caller_tensor_and_pil_mutation_cannot_corrupt_cache(self):
++        collator = self.collator()
++        samples = self.samples(("left",))
++        actual = self.parity(collator, samples)
++        actual["pixel_values"].fill_(999)
++        actual["image_grid_thw"].fill_(1)
++        cached = collator._context_preprocessing_cache
++        _, images = cached.context(Trajectory(**samples[0]["context_trajectory"]), self.processor.image_processor)
++        images[0].paste((0, 0, 0), (0, 0, *images[0].size))
++        self.parity(collator, samples)
++
++    def test_processor_configuration_mutation_invalidates_cache(self):
++        # Private copy so other tests/shared collators keep the original config.
++        collator = self.collator()
++        collator.processor = copy.deepcopy(self.processor)
++        self.parity(collator, self.samples())
++        collator.processor.image_processor.image_mean = [0.3, 0.4, 0.5]
++        self.parity(collator, self.samples())
++        self.assertEqual(collator.context_preprocessing_cache_info()["invalidations"], 1)
++
++    def test_configuration_change_between_prepare_and_process_falls_back(self):
++        collator = self.collator()
++        collator.processor = copy.deepcopy(self.processor)
++        cache = collator._context_preprocessing_cache
++        trajectory = Trajectory(**self.samples(("left",))[0]["context_trajectory"])
++        entry, images = cache.context(trajectory, collator.processor.image_processor)
++        collator.processor.image_processor.image_mean = [0.1, 0.2, 0.3]
++        result = cache.process(collator.processor, [], [], [entry], {}, 1024)
++        self.assertIsNone(result)
++        self.assertEqual(cache.info()["fallbacks"], 1)
++        self.assertEqual(cache.info()["invalidations"], 1)
++
++    def test_unsupported_image_processor_keeps_uncached_path(self):
++        class UnsupportedImageProcessor:
++            def __init__(self, original):
++                self.original = original
++            def __getattr__(self, name):
++                return getattr(self.original, name)
++            def __call__(self, *args, **kwargs):
++                return self.original(*args, **kwargs)
++        collator = self.collator()
++        collator.processor = copy.copy(self.processor)
++        collator.processor.image_processor = UnsupportedImageProcessor(self.processor.image_processor)
++        self.parity(collator, self.samples())
++        self.assertEqual(collator.context_preprocessing_cache_info()["entries"], 0)
++
++    def test_custom_context_image_resize_options_fall_back_exactly(self):
++        collator = self.collator()
++        original = collator._add_vision_content_to_list
++        def add_options(instance, content, frames, extras, add_progress_tokens=True):
++            start = len(content)
++            original(content, frames, extras, add_progress_tokens=add_progress_tokens)
++            if len(frames) == 8:  # This case has two query frames and eight context frames.
++                for item in content[start:]:
++                    if item.get("type") == "image":
++                        item.update(resized_height=224, resized_width=320)
++        collator._add_vision_content_to_list = MethodType(add_options, collator)
++        self.parity(collator, self.samples())
++        self.assertEqual(collator.context_preprocessing_cache_info()["fallbacks"], 1)
++        self.assertEqual(collator.context_preprocessing_cache_info().get("processed_batches", 0), 0)
++
++    def test_limits_clear_and_deepcopy_preserve_results(self):
++        collator = self.collator(context_preprocessing_cache_max_entries=1)
++        self.parity(collator, self.samples())
++        stats = collator.context_preprocessing_cache_info()
++        self.assertLessEqual(stats["entries"], 1)
++        self.assertLessEqual(stats["bytes"], stats["max_bytes"])
++        clone = copy.deepcopy(collator)
++        self.assertEqual(clone.context_preprocessing_cache_info()["entries"], 0)
++        self.parity(clone, self.samples(("right",)))
++        self.assertEqual(clone.clear_context_preprocessing_cache()["entries"], 0)
++        tiny = self.collator(context_preprocessing_cache_max_bytes=1)
++        self.parity(tiny, self.samples())
++        self.assertEqual(tiny.context_preprocessing_cache_info()["bytes"], 0)
++
++    def test_training_and_no_context_keep_original_processor_path(self):
++        collator = self.collator()
++        collator.inference = False
++        collator.language_condition_dropout_prob = 0
++        collator.context_condition_dropout_prob = 0
++        self.parity(collator, self.samples())
++        self.assertEqual(collator.context_preprocessing_cache_info()["entries"], 0)
++        collator.inference = True
++        samples = self.samples()
++        for sample in samples:
++            sample.pop("context_trajectory")
++        self.parity(collator, samples)
++        self.assertEqual(collator.context_preprocessing_cache_info()["entries"], 0)
++
++    def test_shared_processor_is_unchanged_with_concurrent_collators(self):
++        original = self.processor.image_processor
++        first, second = self.collator(), self.collator()
++        samples = [self.samples(), self.samples(("right", "left"), 8, "second task")]
++        expected = []
++        for collator, batch in zip((first, second), samples):
++            collator.context_preprocessing_cache_enabled = False
++            expected.append(collator(batch)["progress_inputs"])
++            collator.context_preprocessing_cache_enabled = True
++        with ThreadPoolExecutor(max_workers=2) as executor:
++            futures = [executor.submit(c, batch) for c, batch in zip((first, second), samples)]
++            for baseline, future in zip(expected, futures):
++                self.assert_inputs_equal(baseline, future.result()["progress_inputs"])
++        self.assertIs(self.processor.image_processor, original)
++
++
++if __name__ == "__main__":
++    unittest.main()
+--- /dev/null
++++ b/tests/test_reward_history_sampling.py
+@@ -0,0 +1,232 @@
++"""Selecting stored history frames preserves legacy inputs and chunk rewards."""
++
++from __future__ import annotations
++
++from collections.abc import Sequence
++import copy
++
++import numpy as np
++from omegaconf import OmegaConf
++import pytest
++import torch
++
++from icl_reward import http
++from icl_reward.http import ProgressPrediction, sample_prefix, sample_prefix_history
++from icl_reward import rlinf_reward
++
++
++def frame(index):
++    """Distinct pixels identify frames beyond uint8's first 256 values."""
++    result = np.arange(4 * 7 * 3, dtype=np.uint8).reshape(4, 7, 3)
++    result[0, 0] = (index % 256, index // 256, (index * 37) % 256)
++    return result
++
++
++@pytest.mark.parametrize("length", [1, 2, 7, 8, 9, 19, 20, 21, 40, 41, 101, 201, 401, 601, 1501])
++@pytest.mark.parametrize("maximum", [2, 8, 16])
++def test_sampled_pixels_match_legacy_for_all_prefix_boundaries(length, maximum):
++    history = [frame(index) for index in range(length)]
++    expected = sample_prefix(np.stack(history), maximum)
++    actual = sample_prefix_history(history, maximum)
++    np.testing.assert_array_equal(actual, expected)
++    assert actual.dtype == np.uint8
++    assert actual.flags.c_contiguous
++    assert actual.flags.owndata
++    np.testing.assert_array_equal(actual[0], history[0])
++    np.testing.assert_array_equal(actual[-1], history[-1])
++
++
++def test_noncontiguous_frames_and_output_ownership():
++    history = [frame(index)[:, ::-1] for index in range(21)]
++    expected = sample_prefix(np.stack(history), 8)
++    actual = sample_prefix_history(history, 8)
++    np.testing.assert_array_equal(actual, expected)
++    actual[0] = 255
++    assert not np.all(history[0] == 255)
++    snapshot = actual.copy()
++    history[-1][:] = 0
++    np.testing.assert_array_equal(actual, snapshot)
++
++
++class IndexedHistory(Sequence):
++    """Reject the full-history conversions that caused unnecessary pixel copies."""
++
++    def __init__(self, length):
++        self.length = length
++        self.accesses = []
++
++    def __len__(self):
++        return self.length
++
++    def __getitem__(self, index):
++        assert isinstance(index, (int, np.integer))
++        self.accesses.append(int(index))
++        return frame(index)
++
++    def __iter__(self):
++        raise AssertionError("Do not iterate over the full stored history")
++
++    def __array__(self, *args, **kwargs):
++        raise AssertionError("Do not materialize the full stored history")
++
++
++def test_only_selected_frames_are_accessed_or_stacked(monkeypatch):
++    history = IndexedHistory(1501)
++    expected_indices = np.linspace(0, 1500, 8, dtype=int).tolist()
++    original_stack = np.stack
++    stacked_lengths = []
++
++    def bounded_stack(arrays, *args, **kwargs):
++        stacked_lengths.append(len(arrays))
++        assert len(arrays) <= 8
++        return original_stack(arrays, *args, **kwargs)
++
++    monkeypatch.setattr(http.np, "stack", bounded_stack)
++    actual = sample_prefix_history(history, 8)
++    assert history.accesses == expected_indices
++    assert stacked_lengths == [8]
++    expected = original_stack([frame(index) for index in expected_indices])
++    np.testing.assert_array_equal(actual, expected)
++
++
++@pytest.mark.parametrize("maximum", [-1, 0, 1])
++def test_reject_invalid_maximum(maximum):
++    with pytest.raises(ValueError, match="at least 2"):
++        sample_prefix_history([frame(0)], maximum)
++
++
++def test_reject_empty_history():
++    with pytest.raises(ValueError, match="nonempty"):
++        sample_prefix_history([], 8)
++
++
++@pytest.mark.parametrize("bad_frame", [np.zeros((4, 7), dtype=np.uint8), np.zeros((4, 7, 4), dtype=np.uint8)])
++def test_reject_invalid_selected_frame_shape(bad_frame):
++    with pytest.raises(ValueError, match="RGB frames"):
++        sample_prefix_history([bad_frame], 8)
++
++
++def test_reject_non_uint8_selected_pixels():
++    with pytest.raises(ValueError, match="uint8 RGB"):
++        sample_prefix_history([frame(0).astype(np.float32)], 8)
++
++
++class PrefixScorer:
++    """No weights, sockets, simulator or GPU are involved in the parity test."""
++
++    def __init__(self):
++        self.samples = []
++
++    def predict(self, samples):
++        self.samples.extend(copy.deepcopy(samples))
++        return [
++            ProgressPrediction(
++                progress=sample.frames[:, 0, 0, 0].astype(np.float32) / 255,
++                context_object_key=sample.context_object_key,
++                context_demo_sha256=("a" if sample.context_object_key == "left" else "b") * 64,
++            )
++            for sample in samples
++        ]
++
++
++def payload(starts, valid, counts, done, *, offsets, native=(0.0, 0.0)):
++    dense = np.stack([
++        np.stack([frame(offset + index + 1) for index in range(20)])
++        for offset in offsets
++    ])
++    initial = np.stack([frame(offset) for offset in offsets])
++    endpoint = np.stack([
++        dense[index, count - 1] if count else initial[index]
++        for index, count in enumerate(counts)
++    ])
++    mask = np.arange(20)[None, :] < np.asarray(counts)[:, None]
++    # Every excluded padding frame is visibly different from the real endpoint.
++    dense[~mask] = 255
++    return {
++        "main_images": endpoint,
++        "task_descriptions": ["handover microphone", "handover microphone"],
++        "context_object_key": ["left", "right"],
++        "reward_env_id": np.array([11, 29]),
++        "reward_episode_start": np.array(starts, dtype=bool),
++        "reward_valid": np.array(valid, dtype=bool),
++        "reward_initial_observation": {
++            "main_images": initial,
++            "context_object_key": ["left", "right"],
++        },
++        "dones": np.array(done, dtype=bool),
++        "reward_observation_frames": dense,
++        "reward_frame_mask": mask,
++        "reward_simulator_success": np.asarray(native) > 0,
++        "reward_native_reward": np.asarray(native),
++        "reward_discount": np.full(2, 0.999**20),
++        "reward_bootstrap_mask": ~(np.asarray(native) > 0),
++    }
++
++
++def run_trace(sampler, reward_mode, context_mode, monkeypatch):
++    monkeypatch.setattr(rlinf_reward, "sample_prefix_history", sampler)
++    model = rlinf_reward.RobometerHTTPRewardModel(OmegaConf.create({
++        "server_url": "http://127.0.0.1:1",
++        "reward_mode": reward_mode,
++        "context_match_mode": context_mode,
++        "num_action_chunks": 20,
++        "max_frames": 8,
++        "pbrs_beta": 0.3,
++    }))
++    model.client.close()
++    model.client = PrefixScorer()
++    chunks = [
++        payload([True, True], [True, True], [20, 20], [False, False], offsets=[0, 70]),
++        payload([False, False], [True, True], [6, 20], [True, False], offsets=[20, 90], native=[1.0, 0.0]),
++        payload([False, False], [False, True], [0, 13], [True, True], offsets=[26, 110]),
++        payload([True, True], [True, True], [20, 20], [False, False], offsets=[150, 180]),
++    ]
++    rewards, videos = [], []
++    for chunk in chunks:
++        rewards.append(model.compute_reward(chunk))
++        videos.append(copy.deepcopy(model.get_video_info()))
++    return rewards, videos, model.client.samples, model._episodes
++
++
++def assert_nested_equal(actual, expected):
++    if isinstance(actual, dict):
++        assert actual.keys() == expected.keys()
++        for key in actual:
++            assert_nested_equal(actual[key], expected[key])
++    elif isinstance(actual, torch.Tensor):
++        torch.testing.assert_close(actual, expected, rtol=0, atol=0, equal_nan=True)
++    elif isinstance(actual, np.ndarray):
++        np.testing.assert_array_equal(actual, expected)
++    else:
++        assert actual == expected
++
++
++@pytest.mark.parametrize("reward_mode", ["progress", "progress_delta", "single_stage", "progress_pbrs"])
++@pytest.mark.parametrize("context_mode", ["fixed", "arm"])
++def test_chunk_rewards_prefixes_context_and_terminal_handling_match_legacy(
++    reward_mode, context_mode, monkeypatch
++):
++    def legacy(history, maximum):
++        return sample_prefix(np.stack(history), maximum)
++
++    expected = run_trace(legacy, reward_mode, context_mode, monkeypatch)
++    actual = run_trace(sample_prefix_history, reward_mode, context_mode, monkeypatch)
++    for actual_reward, expected_reward in zip(actual[0], expected[0], strict=True):
++        assert torch.equal(actual_reward, expected_reward)
++    assert actual[0][2][0].count_nonzero().item() == 0, "Padding must remain unscored"
++    for actual_video, expected_video in zip(actual[1], expected[1], strict=True):
++        assert_nested_equal(actual_video, expected_video)
++    assert len(actual[2]) == len(expected[2])
++    for actual_sample, expected_sample in zip(actual[2], expected[2], strict=True):
++        assert actual_sample.sample_id == expected_sample.sample_id
++        assert actual_sample.task == expected_sample.task
++        assert actual_sample.context_object_key == expected_sample.context_object_key
++        np.testing.assert_array_equal(actual_sample.frames, expected_sample.frames)
++    reset_samples = [sample for sample in actual[2] if sample.sample_id.endswith(":reset")]
++    assert len(reset_samples) == (4 if reward_mode in {"progress_delta", "progress_pbrs"} else 0)
++    assert all(len(sample.frames) == 1 for sample in reset_samples)
++    assert actual[3].keys() == expected[3].keys()
++    for env_id, episode in actual[3].items():
++        assert episode.progress == expected[3][env_id].progress
++        assert episode.context_demo_sha256 == expected[3][env_id].context_demo_sha256
++        np.testing.assert_array_equal(np.stack(episode.frames), np.stack(expected[3][env_id].frames))
+--- /dev/null
++++ b/third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py
+@@ -0,0 +1,230 @@
++"""Bounded, inference-only CPU preprocessing of selected ICON reference images.
++
++The original Qwen processor still expands/tokenizes every current prompt. Only
++deterministic image operations are reused. Keys include a snapshot of raw RGB
++bytes as well as the selected demonstration identity; a stale claimed SHA cannot
++cause reuse after an input mutation. No model/GPU tensors are cached here.
++"""
++from collections import Counter, OrderedDict
++import copy
++from dataclasses import dataclass, field
++import hashlib
++import json
++import threading
++
++import numpy as np
++from PIL import Image
++import torch
++from qwen_vl_utils import process_vision_info
++
++
++class UnsupportedContextPreprocessing(ValueError):
++    pass
++
++
++def _signature(value):
++    return json.dumps(value, sort_keys=True, default=str, separators=(",", ":"))
++
++
++@dataclass
++class _Context:
++    key: str
++    source_images: tuple
++    source_nbytes: int
++    processor_identity: tuple
++    vision_images: tuple | None = None
++    vision_signature: str | None = None
++    tensors: dict = field(default_factory=dict)
++
++    @property
++    def nbytes(self):
++        return (self.source_nbytes
++                + sum(image.width * image.height * 3 for image in self.vision_images or ())
++                + sum(v.numel() * v.element_size() for encoded in self.tensors.values() for v in encoded.values()))
++
++
++class _ImageProcessorResult:
++    """Private processor adapter; never installed on a shared processor."""
++    def __init__(self, original, callback):
++        self.original, self.callback = original, callback
++
++    def __getattr__(self, name):
++        return getattr(self.original, name)
++
++    def __call__(self, images=None, **kwargs):
++        return self.callback(images, kwargs)
++
++
++class ContextImagePreprocessingCache:
++    def __init__(self, max_entries=8, max_bytes=256 * 1024**2):
++        if max_entries < 1 or max_bytes < 1:
++            raise ValueError("Context preprocessing limits must be positive")
++        self.max_entries, self.max_bytes = int(max_entries), int(max_bytes)
++        self._entries, self._stats = OrderedDict(), Counter()
++        self._identity = None
++        self._lock = threading.RLock()
++
++    def __deepcopy__(self, memo):
++        result = type(self)(self.max_entries, self.max_bytes)
++        memo[id(self)] = result
++        return result
++
++    def clear(self, reset_stats=False):
++        with self._lock:
++            self._entries.clear()
++            self._identity = None
++            if reset_stats:
++                self._stats.clear()
++
++    def info(self):
++        with self._lock:
++            return {"implementation": "qwen3-selected-context-preprocessing-v1",
++                    "entries": len(self._entries), "bytes": sum(e.nbytes for e in self._entries.values()),
++                    "max_entries": self.max_entries, "max_bytes": self.max_bytes, **dict(self._stats)}
++
++    @staticmethod
++    def supported(processor):
++        return (type(processor).__name__ == "Qwen3VLProcessor"
++                and type(processor.image_processor).__name__ == "Qwen2VLImageProcessorFast")
++
++    def _check_identity(self, image_processor):
++        identity = (id(image_processor), type(image_processor), _signature(image_processor.to_dict()))
++        if self._identity is not None and self._identity != identity:
++            self._entries.clear()
++            self._stats["invalidations"] += 1
++        self._identity = identity
++
++    def _bound(self):
++        while self._entries and (len(self._entries) > self.max_entries
++                or sum(e.nbytes for e in self._entries.values()) > self.max_bytes):
++            self._entries.popitem(last=False)
++            self._stats["evictions"] += 1
++
++    def context(self, trajectory, image_processor):
++        frames = trajectory.frames
++        if (not isinstance(frames, np.ndarray) or frames.dtype != np.uint8
++                or frames.ndim != 4 or frames.shape[-1] != 3 or not len(frames)):
++            self._stats["unsupported_context"] += 1
++            return None
++        # Snapshot before hashing/conversion: caller mutations cannot alter an
++        # already stored reference or race its claimed provenance identity.
++        raw = frames.tobytes(order="C")
++        metadata = trajectory.metadata or {}
++        identity = (trajectory.id, trajectory.task, metadata.get("context_demo_sha256"),
++                    metadata.get("context_object_key"), metadata.get("demonstration_arm"), frames.shape)
++        digest = hashlib.sha256(_signature(identity).encode() + raw).hexdigest()
++        with self._lock:
++            self._check_identity(image_processor)
++            entry = self._entries.get(digest)
++            if entry is None:
++                snapshot = np.frombuffer(raw, dtype=np.uint8).reshape(frames.shape)
++                images = tuple(Image.fromarray(frame).copy() for frame in snapshot)
++                entry = _Context(digest, images, len(raw), self._identity)
++                self._entries[digest] = entry
++                self._stats["context_misses"] += 1
++                self._bound()
++            else:
++                self._entries.move_to_end(digest)
++                self._stats["context_hits"] += 1
++            # Conversation builders may mutate PIL images. Cached originals are
++            # private and immutable by convention; only copies leave this method.
++            return entry, [image.copy() for image in entry.source_images]
++
++    def process(self, processor, conversations, texts, contexts, process_kwargs, max_length):
++        """Return the original processor output with exact cached image inputs."""
++        if not contexts or any(entry is None for entry in contexts) or not self.supported(processor):
++            self._stats["fallbacks"] += 1
++            return None
++        try:
++            with self._lock:
++                self._check_identity(processor.image_processor)
++                if any(context.processor_identity != self._identity for context in contexts):
++                    raise UnsupportedContextPreprocessing("processor changed after context preparation")
++                query_conversations, query_counts = [], []
++                for conversation, context in zip(conversations, contexts, strict=True):
++                    if len(conversation) != 1:
++                        raise UnsupportedContextPreprocessing("conversation structure")
++                    content = conversation[0]["content"]
++                    if any(item.get("type") == "video" for item in content):
++                        raise UnsupportedContextPreprocessing("video")
++                    images = [item for item in content if item.get("type") == "image"]
++                    count = len(context.source_images)
++                    if len(images) <= count:
++                        raise UnsupportedContextPreprocessing("missing query images")
++                    # Current ICON multi-image contexts contain only raw PIL
++                    # images. A custom caller may add per-image resize/pixel
++                    # limits; those must use the original full processor path.
++                    if any(set(image) != {"type", "image"} for image in images[:count]):
++                        raise UnsupportedContextPreprocessing("context image options")
++                    # Vision utilities ignore text, so retaining only the exact
++                    # original query image dictionaries preserves resize options.
++                    query_conversations.append([{"role": "user", "content": images[count:]}])
++                    query_counts.append(len(images) - count)
++                query_images, videos, video_kwargs = process_vision_info(query_conversations, **process_kwargs)
++                if videos is not None or query_images is None:
++                    raise UnsupportedContextPreprocessing("nonimage query")
++                vision_signature = _signature(process_kwargs)
++                for context in contexts:
++                    if context.vision_images is None or context.vision_signature != vision_signature:
++                        conversation = [[{"role": "user", "content": [
++                            {"type": "image", "image": image.copy()} for image in context.source_images]}]]
++                        images, videos, _ = process_vision_info(conversation, **process_kwargs)
++                        if videos is not None:
++                            raise UnsupportedContextPreprocessing("context video")
++                        context.vision_images = tuple(image.copy() for image in images)
++                        context.vision_signature = vision_signature
++                        context.tensors.clear()
++                        self._stats["context_resizes"] += 1
++
++                def prepare_images(unused_images, kwargs):
++                    if (kwargs.get("return_tensors") != "pt" or kwargs.get("do_resize") is not False
++                            or str(kwargs.get("device", "cpu")) != "cpu"):
++                        raise UnsupportedContextPreprocessing("image processor kwargs")
++                    signature = _signature(kwargs)
++                    original = processor.image_processor
++                    query = original(images=query_images, **kwargs)
++                    if set(query) != {"pixel_values", "image_grid_thw"}:
++                        raise UnsupportedContextPreprocessing("image processor outputs")
++                    if any(not isinstance(v, torch.Tensor) or v.device.type != "cpu" for v in query.values()):
++                        raise UnsupportedContextPreprocessing("non-CPU tensors")
++                    query_patches = iter(torch.split(query["pixel_values"], query["image_grid_thw"].prod(-1).tolist()))
++                    query_grids = iter(query["image_grid_thw"])
++                    pixels, grids = [], []
++                    for context, query_count in zip(contexts, query_counts, strict=True):
++                        tensor_signature = (vision_signature, signature)
++                        if tensor_signature not in context.tensors:
++                            encoded = original(images=[image.copy() for image in context.vision_images], **kwargs)
++                            if set(encoded) != {"pixel_values", "image_grid_thw"}:
++                                raise UnsupportedContextPreprocessing("context processor outputs")
++                            encoded = {k: v.detach().clone() for k, v in encoded.items()}
++                            if any(v.device.type != "cpu" for v in encoded.values()):
++                                raise UnsupportedContextPreprocessing("non-CPU context tensors")
++                            context.tensors[tensor_signature] = encoded
++                            self._stats["tensor_misses"] += 1
++                        else:
++                            self._stats["tensor_hits"] += 1
++                        encoded = context.tensors[tensor_signature]
++                        pixels.append(encoded["pixel_values"])
++                        grids.append(encoded["image_grid_thw"])
++                        for _ in range(query_count):
++                            pixels.append(next(query_patches))
++                            grids.append(next(query_grids).unsqueeze(0))
++                    self._bound()
++                    # cat allocates independent outputs: caller in-place writes
++                    # and later GPU casts cannot mutate stored CPU cache values.
++                    return {"pixel_values": torch.cat(pixels), "image_grid_thw": torch.cat(grids)}
++
++                # Each call owns this shallow processor and adapter. Shared
++                # processor/tokenizer objects are never assigned or monkeypatched.
++                local = copy.copy(processor)
++                local.image_processor = _ImageProcessorResult(processor.image_processor, prepare_images)
++                images_placeholder = query_images  # The adapter supplies ordered context+query images.
++                kwargs = {"text": texts, "images": images_placeholder, "padding": True,
++                          "truncation": False, "max_length": max_length,
++                          "return_tensors": "pt", "do_resize": False, **video_kwargs}
++                result = local(**kwargs)
++                self._stats["processed_batches"] += 1
++                return result
++        except UnsupportedContextPreprocessing:
++            self._stats["fallbacks"] += 1
++            return None
+--- a/third_party/robometer_v2/robometer/data/collators/rbm_heads.py
++++ b/third_party/robometer_v2/robometer/data/collators/rbm_heads.py
+@@ -12,6 +12,7 @@
+ 
+ from .base import BaseCollator
+ from .utils import convert_frames_to_pil_images, pad_list_to_max, write_mp4
++from .context_preprocessing_cache import ContextImagePreprocessingCache
+ from robometer.data.dataset_types import PreferenceSample, ProgressSample
+ from robometer.data.dataset_category import is_preference_only_ds
+ from robometer.data.datasets.helpers import DataGenStrat
+@@ -150,6 +151,9 @@
+         language_condition_dropout_prob: float = 0.0,
+         context_condition_dropout_prob: float = 0.0,
+         inference: bool = False,
++        context_preprocessing_cache_enabled: bool = True,
++        context_preprocessing_cache_max_entries: int = 8,
++        context_preprocessing_cache_max_bytes: int = 256 * 1024**2,
+         **kwargs,
+     ):
+         super().__init__(
+@@ -189,6 +193,10 @@
+         self.language_condition_dropout_prob = language_condition_dropout_prob
+         self.context_condition_dropout_prob = context_condition_dropout_prob
+         self.inference = inference
++        self.context_preprocessing_cache_enabled = bool(context_preprocessing_cache_enabled)
++        self._context_preprocessing_cache = ContextImagePreprocessingCache(
++            context_preprocessing_cache_max_entries, context_preprocessing_cache_max_bytes
++        )
+ 
+         if self.conditioning_mode not in {"language", "language_context"}:
+             raise ValueError(f"Unsupported conditioning mode: {self.conditioning_mode!r}")
+@@ -198,6 +206,18 @@
+         ):
+             if not 0.0 <= probability <= 1.0:
+                 raise ValueError(f"{name} must be in [0, 1], got {probability}")
++
++    def context_preprocessing_cache_info(self):
++        return {"enabled": self.context_preprocessing_cache_enabled,
++                **self._context_preprocessing_cache.info()}
++
++    def clear_context_preprocessing_cache(self, reset_stats=False):
++        self._context_preprocessing_cache.clear(reset_stats=reset_stats)
++        return self.context_preprocessing_cache_info()
++
++    def _can_cache_context_preprocessing(self):
++        return (self.context_preprocessing_cache_enabled and self.inference and self.use_multi_image
++                and ContextImagePreprocessingCache.supported(self.processor))
+ 
+     @staticmethod
+     def _sample_rng(sample: PreferenceSample | ProgressSample, stream: str):
+@@ -358,7 +378,8 @@
+             })
+ 
+     def _process_conversation(
+-        self, conversations: List[List[Dict]], add_generation_prompt: bool = False
++        self, conversations: List[List[Dict]], add_generation_prompt: bool = False,
++        context_cache_entries=None,
+     ) -> Dict[str, torch.Tensor]:
+         """
+         Process a list of conversations into a batch of inputs.
+@@ -397,6 +418,14 @@
+             ):
+                 process_kwargs["image_patch_size"] = self.processor.image_processor.patch_size
+ 
++            if context_cache_entries is not None and self._can_cache_context_preprocessing():
++                cached_inputs = self._context_preprocessing_cache.process(
++                    self.processor, conversations, texts, context_cache_entries,
++                    process_kwargs, self.max_length,
++                )
++                if cached_inputs is not None:
++                    return cached_inputs
++
+             image_inputs, video_inputs, video_kwargs = process_vision_info(conversations, **process_kwargs)
+ 
+             # For Qwen3, video_inputs is a list of (video, video_metadata) tuples
+@@ -467,6 +496,7 @@
+         context_condition_used = []
+         context_frame_counts = []
+         context_progress_token_counts = []
++        context_cache_entries = []
+ 
+         for sample in progress_samples:
+             condition_rng = self._sample_rng(sample, "condition-dropout")
+@@ -503,9 +533,13 @@
+             # Build content list
+             content_list = [{"type": "text", "text": prompt}]
+             if use_context:
+-                context_frames = convert_frames_to_pil_images(
++                cached = (self._context_preprocessing_cache.context(
++                    sample.context_trajectory, self.processor.image_processor
++                ) if self._can_cache_context_preprocessing() else None)
++                context_cache_entries.append(cached[0] if cached is not None else None)
++                context_frames = (cached[1] if cached is not None else convert_frames_to_pil_images(
+                     sample.context_trajectory.frames, sample.context_trajectory.frames_shape
+-                )
++                ))
+                 context_frame_counts.append(len(context_frames))
+                 context_progress_token_counts.append(
+                     len(context_frames) if self.add_context_progress_tokens else 0
+@@ -522,6 +556,7 @@
+                 )
+                 content_list.append({"type": "text", "text": "This is the trajectory to evaluate. "})
+             else:
++                context_cache_entries.append(None)
+                 context_frame_counts.append(0)
+                 context_progress_token_counts.append(0)
+             self._add_vision_content_to_list(content_list, video_field, content_extras)
+@@ -535,7 +570,7 @@
+ 
+             all_messages.append(conversation)
+ 
+-        batch_inputs = self._process_conversation(all_messages)
++        batch_inputs = self._process_conversation(all_messages, context_cache_entries=context_cache_entries)
+         batch_inputs["language_condition_used"] = language_condition_used
+         batch_inputs["context_condition_used"] = context_condition_used
+         batch_inputs["context_frame_counts"] = torch.tensor(context_frame_counts, dtype=torch.int32)

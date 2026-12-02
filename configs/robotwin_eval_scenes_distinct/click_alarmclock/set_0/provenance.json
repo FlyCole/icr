@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "task": "click_alarmclock",
+  "set_id": 0,
+  "episodes": 150,
+  "held_out_sha256": "10e37f123573e77fd1b31df20d1c56a8b98c7f2ee86e9c14ebaa76e2b4461ee0",
+  "provenance": "historical_suite",
+  "actual_seed_overrides": {},
+  "unique_actual_scenes": 150,
+  "original_scene_table": "outputs/experiments/motus_50tasks/batch01_20261125/continuations/refined_20261130/inputs/seeds/validated/click_alarmclock.json",
+  "original_validation_sha256": "01686dcc42b2093772380de8fcc4cd831d078defe85bc9004392b882d402633c",
+  "original_validation_method": "native_expert_verified",
+  "mapping_evidence": "Verified ordered native +1 reset retries on both ranks in all four official evaluations, including the final wraparound reset. Cross-checked the resulting mapping against independent sampled-evaluation episode records.",
+  "official_evaluations": {
+    "motus": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/continuations/refined_20261130/tasks/06_click_alarmclock/motus/eval",
+      "process_log_sha256": "616cf81281d0beda43ed721ff3ba629da332adfc73b29eb56d99f12e7d4d065a",
+      "completed_json_sha256": "00221fcad1b50fd0fc9bf0b2b15e475971f99f122a9d201dc72ed9af4ec0cd9f",
+      "successes": 117
+    },
+    "simulator": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/continuations/refined_20261130/tasks/06_click_alarmclock/simulator/eval",
+      "process_log_sha256": "5fb59803732e7cbdfa606908e49476cade07b51719ab8f192b39fdd5d07f1328",
+      "completed_json_sha256": "5d6a4efb88bcfe85f2c3024f60d28a58b851b099e0a42522a72007511744d089",
+      "successes": 108
+    },
+    "icon": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/continuations/refined_20261130/tasks/06_click_alarmclock/icon/eval",
+      "process_log_sha256": "023efef64d719401d67a60b119f03b006c4c03a3e24c5e9198d3e3c53b3c4be5",
+      "completed_json_sha256": "2e94af99bc2de07a041d332528f30599d6dc07aa2a9804c580a1302a91937e61",
+      "successes": 112
+    },
+    "robometer": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/continuations/refined_20261130/tasks/06_click_alarmclock/robometer/eval",
+      "process_log_sha256": "9d93e3a06ff2b332db86d641bdaf4c85da96125b0b64f074bc4c718ce72b3bc3",
+      "completed_json_sha256": "b8fa1047c4f3fc88ee2acce546fb4322a918a926219b3d5fb7588ca43bc3ab70",
+      "successes": 94
+    }
+  },
+  "sampled_scene_cross_checks": {
+    "simulator": {
+      "episodes": 150,
+      "episode_results_csv_sha256": "81a724418abd232de291c2cd10fe5f1022c5049c19ec4954ba4d07c9d2c98bb6"
+    },
+    "icon": {
+      "episodes": 150,
+      "episode_results_csv_sha256": "a566fd320ff3e5da7fc2dba6e837f6e4da23a72eff213b0fdf1b90ccc7bfa651"
+    },
+    "robometer": {
+      "episodes": 150,
+      "episode_results_csv_sha256": "9f7e7d2e9d917b729050f6c8ae54bb77c3c5d6d320b5f97f012dc6edf096f6d8"
+    }
+  }
+}

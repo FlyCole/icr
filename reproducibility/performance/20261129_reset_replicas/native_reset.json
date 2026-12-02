@@ -1,0 +1,734 @@
+{
+  "summary": {
+    "status": "passed",
+    "comparisons": [
+      {
+        "cycle": 0,
+        "warmup": true,
+        "identity_exact": true,
+        "identity_mismatches": [],
+        "state_exact": true,
+        "state_max_abs_difference": 0.0,
+        "pixels_exact": true,
+        "camera_mismatches": [],
+        "rng_before_exact": true,
+        "rng_after_exact": true,
+        "baseline_reset_seconds": 2.5072607924230397,
+        "overlap_reset_seconds": 2.0403747842647135,
+        "exact": true
+      },
+      {
+        "cycle": 1,
+        "warmup": false,
+        "identity_exact": true,
+        "identity_mismatches": [],
+        "state_exact": true,
+        "state_max_abs_difference": 0.0,
+        "pixels_exact": true,
+        "camera_mismatches": [],
+        "rng_before_exact": true,
+        "rng_after_exact": true,
+        "baseline_reset_seconds": 2.4758987282402813,
+        "overlap_reset_seconds": 2.1599976192228496,
+        "baseline_pair_seconds": 6.026828454341739,
+        "overlap_pair_seconds": 3.1378175169229507,
+        "observed_pair_seconds_saved": 2.8890109374187887,
+        "sac_weights_exact": true,
+        "baseline_sac_seconds": 3.5465286672115326,
+        "overlap_sac_seconds": 3.1247657779604197,
+        "exact": true
+      },
+      {
+        "cycle": 2,
+        "warmup": false,
+        "identity_exact": true,
+        "identity_mismatches": [],
+        "state_exact": true,
+        "state_max_abs_difference": 0.0,
+        "pixels_exact": true,
+        "camera_mismatches": [],
+        "rng_before_exact": true,
+        "rng_after_exact": true,
+        "baseline_reset_seconds": 2.5571157219819725,
+        "overlap_reset_seconds": 2.1294887480325997,
+        "baseline_pair_seconds": 5.834822165779769,
+        "overlap_pair_seconds": 2.805094813928008,
+        "observed_pair_seconds_saved": 3.0297273518517613,
+        "sac_weights_exact": true,
+        "baseline_sac_seconds": 3.259440534748137,
+        "overlap_sac_seconds": 2.7939150081947446,
+        "exact": true
+      }
+    ],
+    "limitation": "One environment and two measured resets. Synthetic matched tiny-head SAC work; times include barriers/hashing and are only an overlap estimate. Does not establish eight-environment concurrency, production memory safety, end-to-end throughput or identical future trajectories.",
+    "elapsed_seconds": 38.819107284769416
+  },
+  "provenance": {
+    "task": "handover_mic",
+    "seeds": [
+      100000,
+      100001,
+      100003
+    ],
+    "seed_file": "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/inputs/seeds/train.json",
+    "checkout_root": "/home/yifei/icr",
+    "candidate_root": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/candidate",
+    "upstream_commit": "dca9ec682688821c42944eacd7f5dd9bfb15396f",
+    "upstream_vector_sha256": "3a068625f08e006162a5583ddf5175e42ad9ab7941d1016de89bbb7fe63ebc0d",
+    "pins": {
+      "/home/yifei/icr/outputs/performance_20261129_reset_replicas/candidate/scripts/benchmark_reset_overlap.py": "b1be93df6b2a49fe297100fbfd115771f25598de4b2aacdf380d5858870b9a45",
+      "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/configurations/handover_mic/icon_train_env8.yaml": "20a6533d316f213ee81b51493e6e99e39b11997c1aba6148d4476da8fb6bfc91",
+      "/home/yifei/icr/outputs/experiments/motus_50tasks/batch01_20261125/inputs/seeds/train.json": "88931ff9c5dede63e1b2786ba90bb81d1d2f79b06619e5026b52dd49c324bae6",
+      "/home/yifei/icr/outputs/performance_20261129_reset_replicas/candidate/tests/test_reset_overlap.py": "79f4e29e368752785c5d4dd16a772f432da7f1c69c3912087776966c4cbcb549",
+      "/home/yifei/icr/outputs/performance_20261129_reset_replicas/candidate/src/icl_reward/suite_context.py": "3132004af640550796d408246ba02391eb06c9707fcfde3300db0cffb68be7bc",
+      "/home/yifei/icr/scripts/check_robotwin_vector_rendering.py": "2da547e654c0c0ccef31d5af324b46208297a4afbedc477d6d684c04f65dbdda",
+      "/home/yifei/icr/third_party/robotwin/envs/_base_task.py": "4171b2b511fe07330c428aca47e4ce0a6cef8bab803d94322231b89903e17695",
+      "/home/yifei/icr/third_party/robotwin/envs/camera/camera.py": "cac5fa41a73c58ef50423c11544c2f80caa8766ebc416c0c06e117b2b01fe469",
+      "/home/yifei/icr/third_party/robotwin/envs/handover_mic.py": "f0b043b26993ac1cec851a467715bff926f84d6078aabeb4113c24a9a94a230d"
+    },
+    "num_native_envs": 1,
+    "warmup_resets": 1,
+    "measured_resets": 2,
+    "sac_blocks_per_measured_reset": 20,
+    "critic_updates_per_reset": 400,
+    "actor_updates_per_reset": 200,
+    "gpu": 1,
+    "render_pci": "0000:f1:00.0",
+    "native_action_cap": 600,
+    "scope": "One native scene; paired separate-process GPU contention; no policy actions or production throughput claim.",
+    "started_utc": "2026-11-29T10:34:55.621060+00:00"
+  },
+  "raw_reports": {
+    "summary.json": {
+      "source_path": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/native_reset_pair_gpu1/summary.json",
+      "sha256": "9e4a4b7aa5cda6e5d97aab8c2879964fd759a30658f0e47cf835b7c2210a9af8"
+    },
+    "provenance.json": {
+      "source_path": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/native_reset_pair_gpu1/provenance.json",
+      "sha256": "c81e54331a38bd042547995cb09d704aa64e8166bc1e516371092f679a3a0a07"
+    },
+    "baseline/result.json": {
+      "source_path": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/native_reset_pair_gpu1/baseline/result.json",
+      "sha256": "45ca60c18106824d1871598fbc23f2bdce5075656a557cb839bf778ddb1a20b3"
+    },
+    "overlap/result.json": {
+      "source_path": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/native_reset_pair_gpu1/overlap/result.json",
+      "sha256": "9a6e5043f30ff054885f095a81bab79aa6ea32fe5d4a8369effb54ea49352adf"
+    }
+  },
+  "scenes": {
+    "baseline": [
+      {
+        "cycle": 0,
+        "requested_seed": 100000,
+        "actual_seed": 100000,
+        "instruction": "Secure the smooth plastic microphone handle using one arm and transfer it.",
+        "native_info": {
+          "{A}": "018_microphone/base5",
+          "{a}": "right",
+          "{b}": "left"
+        },
+        "context": {
+          "context_object_key": "right",
+          "demonstration_arm": "right",
+          "native_task_info": {
+            "{A}": "018_microphone/base5",
+            "{a}": "right",
+            "{b}": "left"
+          },
+          "context_selection_evidence": {
+            "schema_version": 1,
+            "task_name": "handover_mic",
+            "basis": "initial_native_task_info",
+            "native_task_info": {
+              "{A}": "018_microphone/base5",
+              "{a}": "right",
+              "{b}": "left"
+            },
+            "arm": "right"
+          },
+          "actual_scene_seed": 100000
+        },
+        "state": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "cameras": {
+          "full_image": {
+            "sha256": "99bac12900d6d759318aa381b905826c9876f9c26a76bd0d6adb01fc244aea77",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 229.95549913194444,
+            "std": 27.842037275278905
+          },
+          "left_wrist_image": {
+            "sha256": "6d4833dd78ff5600d4bd32e5a8c61ce5fc7f23e11738b85a9399c5a55c7cf12e",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 220.97733072916665,
+            "std": 19.2374224556229
+          },
+          "right_wrist_image": {
+            "sha256": "f8484f1109ae378d5225feaff8b190bcbd163c14d2eac5eaa8f3024d7d09ba2b",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 220.2034548611111,
+            "std": 19.69242848914389
+          }
+        },
+        "render_pci": "0000:f1:00.0",
+        "rng_before": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "f265d24c35650aee787be15f47e0a2356e0e929eafe6c309c72a6a7356f5eedb",
+          "torch_cpu": "325afcb7f8f3cc3933760544db4b64b8946105e80fe4cbb6312468c1b8d645c4",
+          "torch_cuda": "c77786b24a789fb6b40caf079afb44fe6e066d2a4f2da6b8ae4818880b27a974"
+        },
+        "rng_after": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "f265d24c35650aee787be15f47e0a2356e0e929eafe6c309c72a6a7356f5eedb",
+          "torch_cpu": "325afcb7f8f3cc3933760544db4b64b8946105e80fe4cbb6312468c1b8d645c4",
+          "torch_cuda": "c77786b24a789fb6b40caf079afb44fe6e066d2a4f2da6b8ae4818880b27a974"
+        }
+      },
+      {
+        "cycle": 1,
+        "requested_seed": 100001,
+        "actual_seed": 100001,
+        "instruction": "Hold the microphone with black tip and white body and deliver it to another side.",
+        "native_info": {
+          "{A}": "018_microphone/base5",
+          "{a}": "left",
+          "{b}": "right"
+        },
+        "context": {
+          "context_object_key": "left",
+          "demonstration_arm": "left",
+          "native_task_info": {
+            "{A}": "018_microphone/base5",
+            "{a}": "left",
+            "{b}": "right"
+          },
+          "context_selection_evidence": {
+            "schema_version": 1,
+            "task_name": "handover_mic",
+            "basis": "initial_native_task_info",
+            "native_task_info": {
+              "{A}": "018_microphone/base5",
+              "{a}": "left",
+              "{b}": "right"
+            },
+            "arm": "left"
+          },
+          "actual_scene_seed": 100001
+        },
+        "state": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "cameras": {
+          "full_image": {
+            "sha256": "bb06eca14a3c7a58d68c61998c2c80d86f57e9ffc72658f1f5ce49cb39343cb2",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 230.1654513888889,
+            "std": 27.40245095874178
+          },
+          "left_wrist_image": {
+            "sha256": "4545a50edec347891d0ba955447adff1830d6f0f584610e61af537b311084aa2",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 219.7274609375,
+            "std": 21.52492271717241
+          },
+          "right_wrist_image": {
+            "sha256": "e523f4edc44a020b3bce98d246ef48944dc22b900044f9a856d88f8bbe5ab7b5",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 220.43608072916666,
+            "std": 19.03856998216266
+          }
+        },
+        "render_pci": "0000:f1:00.0",
+        "rng_before": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "f265d24c35650aee787be15f47e0a2356e0e929eafe6c309c72a6a7356f5eedb",
+          "torch_cpu": "325afcb7f8f3cc3933760544db4b64b8946105e80fe4cbb6312468c1b8d645c4",
+          "torch_cuda": "c77786b24a789fb6b40caf079afb44fe6e066d2a4f2da6b8ae4818880b27a974"
+        },
+        "rng_after": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "8485c044167c3dbf373942dcdbcddd30a139d8908172ff9d119005bb199f688b",
+          "torch_cpu": "8fce0e32ccd9f23de6985dfcf8c7233f52ca38adab1e8c94d283b83c5cf0401c",
+          "torch_cuda": "028f0cd9341766af2a9d8668c2269a94375778a94d04beb9674db64c192c0f6c"
+        },
+        "sac": {
+          "seconds": 3.5465286672115326,
+          "critic_updates": 400,
+          "actor_updates": 200,
+          "online_state_sha256": "811ac1adf294f7c3c36434d013c78f5a06a4bec1e53dc5e436e499bd80b36715",
+          "peak_cuda_allocated_bytes": 70425088
+        }
+      },
+      {
+        "cycle": 2,
+        "requested_seed": 100003,
+        "actual_seed": 100003,
+        "instruction": "Grasp the plastic teal microphone with slider and pass it across.",
+        "native_info": {
+          "{A}": "018_microphone/base0",
+          "{a}": "right",
+          "{b}": "left"
+        },
+        "context": {
+          "context_object_key": "right",
+          "demonstration_arm": "right",
+          "native_task_info": {
+            "{A}": "018_microphone/base0",
+            "{a}": "right",
+            "{b}": "left"
+          },
+          "context_selection_evidence": {
+            "schema_version": 1,
+            "task_name": "handover_mic",
+            "basis": "initial_native_task_info",
+            "native_task_info": {
+              "{A}": "018_microphone/base0",
+              "{a}": "right",
+              "{b}": "left"
+            },
+            "arm": "right"
+          },
+          "actual_scene_seed": 100003
+        },
+        "state": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "cameras": {
+          "full_image": {
+            "sha256": "53c96a0eb224ef171d8cb2c5d43f2457b8e415fc9e8dae8ceb1a4f0dde1fb533",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 230.44621961805555,
+            "std": 25.47960356733
+          },
+          "left_wrist_image": {
+            "sha256": "6d4833dd78ff5600d4bd32e5a8c61ce5fc7f23e11738b85a9399c5a55c7cf12e",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 220.97733072916665,
+            "std": 19.2374224556229
+          },
+          "right_wrist_image": {
+            "sha256": "a0586ff4cbec66e75e5fc6fd7d2bd175963d5a421f06b80a6c1fb0a85b20f02e",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 220.30588107638889,
+            "std": 19.033671054626282
+          }
+        },
+        "render_pci": "0000:f1:00.0",
+        "rng_before": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "8485c044167c3dbf373942dcdbcddd30a139d8908172ff9d119005bb199f688b",
+          "torch_cpu": "8fce0e32ccd9f23de6985dfcf8c7233f52ca38adab1e8c94d283b83c5cf0401c",
+          "torch_cuda": "028f0cd9341766af2a9d8668c2269a94375778a94d04beb9674db64c192c0f6c"
+        },
+        "rng_after": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "bbaa93013234d484d3b3f4799b3877671eaeab51f6d324cbca5f37001a06639e",
+          "torch_cpu": "89a0d485393f8c370d883ae539b3d5608da988d7de31cb36b195f0c91e7c4ffa",
+          "torch_cuda": "16d21e60c25d1b43f493b10fa3b64ba67e388ea0b5f5f7553e9760a505e0d795"
+        },
+        "sac": {
+          "seconds": 3.259440534748137,
+          "critic_updates": 400,
+          "actor_updates": 200,
+          "online_state_sha256": "b995bad821b54c80c773497624257ca18ea94566a78490b7ea397163d1d5eabb",
+          "peak_cuda_allocated_bytes": 70425088
+        }
+      }
+    ],
+    "overlap": [
+      {
+        "cycle": 0,
+        "requested_seed": 100000,
+        "actual_seed": 100000,
+        "instruction": "Secure the smooth plastic microphone handle using one arm and transfer it.",
+        "native_info": {
+          "{A}": "018_microphone/base5",
+          "{a}": "right",
+          "{b}": "left"
+        },
+        "context": {
+          "context_object_key": "right",
+          "demonstration_arm": "right",
+          "native_task_info": {
+            "{A}": "018_microphone/base5",
+            "{a}": "right",
+            "{b}": "left"
+          },
+          "context_selection_evidence": {
+            "schema_version": 1,
+            "task_name": "handover_mic",
+            "basis": "initial_native_task_info",
+            "native_task_info": {
+              "{A}": "018_microphone/base5",
+              "{a}": "right",
+              "{b}": "left"
+            },
+            "arm": "right"
+          },
+          "actual_scene_seed": 100000
+        },
+        "state": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "cameras": {
+          "full_image": {
+            "sha256": "99bac12900d6d759318aa381b905826c9876f9c26a76bd0d6adb01fc244aea77",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 229.95549913194444,
+            "std": 27.842037275278905
+          },
+          "left_wrist_image": {
+            "sha256": "6d4833dd78ff5600d4bd32e5a8c61ce5fc7f23e11738b85a9399c5a55c7cf12e",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 220.97733072916665,
+            "std": 19.2374224556229
+          },
+          "right_wrist_image": {
+            "sha256": "f8484f1109ae378d5225feaff8b190bcbd163c14d2eac5eaa8f3024d7d09ba2b",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 220.2034548611111,
+            "std": 19.69242848914389
+          }
+        },
+        "render_pci": "0000:f1:00.0",
+        "rng_before": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "f265d24c35650aee787be15f47e0a2356e0e929eafe6c309c72a6a7356f5eedb",
+          "torch_cpu": "325afcb7f8f3cc3933760544db4b64b8946105e80fe4cbb6312468c1b8d645c4",
+          "torch_cuda": "c77786b24a789fb6b40caf079afb44fe6e066d2a4f2da6b8ae4818880b27a974"
+        },
+        "rng_after": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "f265d24c35650aee787be15f47e0a2356e0e929eafe6c309c72a6a7356f5eedb",
+          "torch_cpu": "325afcb7f8f3cc3933760544db4b64b8946105e80fe4cbb6312468c1b8d645c4",
+          "torch_cuda": "c77786b24a789fb6b40caf079afb44fe6e066d2a4f2da6b8ae4818880b27a974"
+        }
+      },
+      {
+        "cycle": 1,
+        "requested_seed": 100001,
+        "actual_seed": 100001,
+        "instruction": "Hold the microphone with black tip and white body and deliver it to another side.",
+        "native_info": {
+          "{A}": "018_microphone/base5",
+          "{a}": "left",
+          "{b}": "right"
+        },
+        "context": {
+          "context_object_key": "left",
+          "demonstration_arm": "left",
+          "native_task_info": {
+            "{A}": "018_microphone/base5",
+            "{a}": "left",
+            "{b}": "right"
+          },
+          "context_selection_evidence": {
+            "schema_version": 1,
+            "task_name": "handover_mic",
+            "basis": "initial_native_task_info",
+            "native_task_info": {
+              "{A}": "018_microphone/base5",
+              "{a}": "left",
+              "{b}": "right"
+            },
+            "arm": "left"
+          },
+          "actual_scene_seed": 100001
+        },
+        "state": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "cameras": {
+          "full_image": {
+            "sha256": "bb06eca14a3c7a58d68c61998c2c80d86f57e9ffc72658f1f5ce49cb39343cb2",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 230.1654513888889,
+            "std": 27.40245095874178
+          },
+          "left_wrist_image": {
+            "sha256": "4545a50edec347891d0ba955447adff1830d6f0f584610e61af537b311084aa2",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 219.7274609375,
+            "std": 21.52492271717241
+          },
+          "right_wrist_image": {
+            "sha256": "e523f4edc44a020b3bce98d246ef48944dc22b900044f9a856d88f8bbe5ab7b5",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 220.43608072916666,
+            "std": 19.03856998216266
+          }
+        },
+        "render_pci": "0000:f1:00.0",
+        "rng_before": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "f265d24c35650aee787be15f47e0a2356e0e929eafe6c309c72a6a7356f5eedb",
+          "torch_cpu": "325afcb7f8f3cc3933760544db4b64b8946105e80fe4cbb6312468c1b8d645c4",
+          "torch_cuda": "c77786b24a789fb6b40caf079afb44fe6e066d2a4f2da6b8ae4818880b27a974"
+        },
+        "rng_after": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "8485c044167c3dbf373942dcdbcddd30a139d8908172ff9d119005bb199f688b",
+          "torch_cpu": "8fce0e32ccd9f23de6985dfcf8c7233f52ca38adab1e8c94d283b83c5cf0401c",
+          "torch_cuda": "028f0cd9341766af2a9d8668c2269a94375778a94d04beb9674db64c192c0f6c"
+        },
+        "sac": {
+          "seconds": 3.1247657779604197,
+          "critic_updates": 400,
+          "actor_updates": 200,
+          "online_state_sha256": "811ac1adf294f7c3c36434d013c78f5a06a4bec1e53dc5e436e499bd80b36715",
+          "peak_cuda_allocated_bytes": 70425088
+        }
+      },
+      {
+        "cycle": 2,
+        "requested_seed": 100003,
+        "actual_seed": 100003,
+        "instruction": "Grasp the plastic teal microphone with slider and pass it across.",
+        "native_info": {
+          "{A}": "018_microphone/base0",
+          "{a}": "right",
+          "{b}": "left"
+        },
+        "context": {
+          "context_object_key": "right",
+          "demonstration_arm": "right",
+          "native_task_info": {
+            "{A}": "018_microphone/base0",
+            "{a}": "right",
+            "{b}": "left"
+          },
+          "context_selection_evidence": {
+            "schema_version": 1,
+            "task_name": "handover_mic",
+            "basis": "initial_native_task_info",
+            "native_task_info": {
+              "{A}": "018_microphone/base0",
+              "{a}": "right",
+              "{b}": "left"
+            },
+            "arm": "right"
+          },
+          "actual_scene_seed": 100003
+        },
+        "state": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "cameras": {
+          "full_image": {
+            "sha256": "53c96a0eb224ef171d8cb2c5d43f2457b8e415fc9e8dae8ceb1a4f0dde1fb533",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 230.44621961805555,
+            "std": 25.47960356733
+          },
+          "left_wrist_image": {
+            "sha256": "6d4833dd78ff5600d4bd32e5a8c61ce5fc7f23e11738b85a9399c5a55c7cf12e",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 220.97733072916665,
+            "std": 19.2374224556229
+          },
+          "right_wrist_image": {
+            "sha256": "a0586ff4cbec66e75e5fc6fd7d2bd175963d5a421f06b80a6c1fb0a85b20f02e",
+            "shape": [
+              240,
+              320,
+              3
+            ],
+            "dtype": "uint8",
+            "mean": 220.30588107638889,
+            "std": 19.033671054626282
+          }
+        },
+        "render_pci": "0000:f1:00.0",
+        "rng_before": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "8485c044167c3dbf373942dcdbcddd30a139d8908172ff9d119005bb199f688b",
+          "torch_cpu": "8fce0e32ccd9f23de6985dfcf8c7233f52ca38adab1e8c94d283b83c5cf0401c",
+          "torch_cuda": "028f0cd9341766af2a9d8668c2269a94375778a94d04beb9674db64c192c0f6c"
+        },
+        "rng_after": {
+          "python": "7d5c66b43cd674f768e49efb07e2597507b55dbb079cc62b5d63cb87bddb1135",
+          "numpy": "bbaa93013234d484d3b3f4799b3877671eaeab51f6d324cbca5f37001a06639e",
+          "torch_cpu": "89a0d485393f8c370d883ae539b3d5608da988d7de31cb36b195f0c91e7c4ffa",
+          "torch_cuda": "16d21e60c25d1b43f493b10fa3b64ba67e388ea0b5f5f7553e9760a505e0d795"
+        },
+        "sac": {
+          "seconds": 2.7939150081947446,
+          "critic_updates": 400,
+          "actor_updates": 200,
+          "online_state_sha256": "b995bad821b54c80c773497624257ca18ea94566a78490b7ea397163d1d5eabb",
+          "peak_cuda_allocated_bytes": 70425088
+        }
+      }
+    ]
+  },
+  "packaging_source_pins": {
+    "scripts/benchmark_reset_overlap.py": "b1be93df6b2a49fe297100fbfd115771f25598de4b2aacdf380d5858870b9a45",
+    "tests/test_reset_overlap_benchmark.py": "e4b3cb7e54a413e15244b879c4ebcb7003b8268b29d92fc05631d99b97fb2cee",
+    "tests/test_reset_overlap.py": "79f4e29e368752785c5d4dd16a772f432da7f1c69c3912087776966c4cbcb549"
+  }
+}

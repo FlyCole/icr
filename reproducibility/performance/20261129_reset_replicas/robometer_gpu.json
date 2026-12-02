@@ -1,0 +1,187 @@
+{
+  "started_at_utc": "2026-11-29T10:30:47.201480+00:00",
+  "finished_at_utc": "2026-11-29T10:32:35.125214+00:00",
+  "method": "robometer",
+  "checkpoint": "/home/yifei/icr/checkpoints/Robometer-4B-inference",
+  "context_bank": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/inputs/contexts/handover_mic/manifest.json",
+  "gpu_memory_fraction_limit_per_device": 0.22,
+  "production_services_contacted": false,
+  "policy_training_performed": false,
+  "shared_gpu_test": true,
+  "timing_limit": "Shared GPUs: HTTP latency is measured under production contention, not an uncontended speedup guarantee.",
+  "baseline_limit": "Both model copies remain resident; one-active-replica baseline restricts the GPU pool to GPU0.",
+  "production_ports_untouched": true,
+  "pbrs_parity": {
+    "passed": true,
+    "eight_episodes": true,
+    "chunks": 3,
+    "success_partial_chunk": true,
+    "bootstrapped_timeout": true,
+    "padding_skipped": true,
+    "endpoint_reuse_and_context_metadata_equal": true,
+    "reward_max_abs_difference": 0.0,
+    "rewards_bitwise_equal": true,
+    "nonbootstrapped_return_max_residual": 5.309229722527675e-09
+  },
+  "service_identity": {},
+  "cache_after": {},
+  "cuda_memory": {
+    "0": {
+      "peak_allocated_mib": 9231.7666015625,
+      "peak_reserved_mib": 9422.0
+    },
+    "1": {
+      "peak_allocated_mib": 9229.2861328125,
+      "peak_reserved_mib": 9432.0
+    }
+  },
+  "passed": true,
+  "raw_report": {
+    "source_path": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/robometer_gpu_replicas_verified.json",
+    "sha256": "ff7bec060b379c4b8e1e6cc05c54279647d62775d541e79d03106db73e7a688d",
+    "omitted_bulk_fields": [
+      "gpu_samples",
+      "helper_events"
+    ]
+  },
+  "cases": [
+    {
+      "name": "reset_1_frame",
+      "query_frame_counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "logical_samples": 8,
+      "measured_latency_speedup": 1.7310154299942293,
+      "modes": {
+        "one_replica": {
+          "median_seconds": 0.45835784869268537,
+          "min_seconds": 0.42677747504785657,
+          "max_seconds": 0.4792199614457786,
+          "samples_per_second": 17.453611894761618,
+          "observed_gpus": [
+            "cuda:0"
+          ],
+          "peak_concurrent_requests": 1,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        },
+        "two_replicas": {
+          "median_seconds": 0.2647913130931556,
+          "min_seconds": 0.2581193340010941,
+          "max_seconds": 0.3462641383521259,
+          "samples_per_second": 30.21247149896318,
+          "observed_gpus": [
+            "cuda:0",
+            "cuda:1"
+          ],
+          "peak_concurrent_requests": 2,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        }
+      }
+    },
+    {
+      "name": "endpoint_8_frames",
+      "query_frame_counts": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "logical_samples": 8,
+      "measured_latency_speedup": 1.8122279452738752,
+      "modes": {
+        "one_replica": {
+          "median_seconds": 1.0715427999384701,
+          "min_seconds": 1.0491714547388256,
+          "max_seconds": 1.204464450944215,
+          "samples_per_second": 7.465870705733242,
+          "observed_gpus": [
+            "cuda:0"
+          ],
+          "peak_concurrent_requests": 1,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        },
+        "two_replicas": {
+          "median_seconds": 0.5912847789004445,
+          "min_seconds": 0.5543939941562712,
+          "max_seconds": 0.6752144242636859,
+          "samples_per_second": 13.52985952873137,
+          "observed_gpus": [
+            "cuda:0",
+            "cuda:1"
+          ],
+          "peak_concurrent_requests": 2,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        }
+      }
+    },
+    {
+      "name": "mixed_prefix_lengths",
+      "query_frame_counts": [
+        1,
+        2,
+        8,
+        1,
+        2,
+        8,
+        8,
+        8
+      ],
+      "logical_samples": 8,
+      "measured_latency_speedup": 1.890358819761567,
+      "modes": {
+        "one_replica": {
+          "median_seconds": 0.8133006198331714,
+          "min_seconds": 0.7263218811713159,
+          "max_seconds": 1.005458359606564,
+          "samples_per_second": 9.836461211158309,
+          "observed_gpus": [
+            "cuda:0"
+          ],
+          "peak_concurrent_requests": 1,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        },
+        "two_replicas": {
+          "median_seconds": 0.43023610720410943,
+          "min_seconds": 0.42535785865038633,
+          "max_seconds": 0.44840107299387455,
+          "samples_per_second": 18.594441205755654,
+          "observed_gpus": [
+            "cuda:0",
+            "cuda:1"
+          ],
+          "peak_concurrent_requests": 2,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        }
+      }
+    }
+  ]
+}

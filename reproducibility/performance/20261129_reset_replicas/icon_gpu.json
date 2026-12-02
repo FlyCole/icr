@@ -1,0 +1,465 @@
+{
+  "started_at_utc": "2026-11-29T10:32:49.347439+00:00",
+  "finished_at_utc": "2026-11-29T10:34:45.161090+00:00",
+  "method": "icon",
+  "checkpoint": "/home/yifei/icr/checkpoints/ICON-4B-inference",
+  "context_bank": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/inputs/contexts/handover_mic/manifest.json",
+  "gpu_memory_fraction_limit_per_device": 0.22,
+  "production_services_contacted": false,
+  "policy_training_performed": false,
+  "shared_gpu_test": true,
+  "timing_limit": "Shared GPUs: HTTP latency is measured under production contention, not an uncontended speedup guarantee.",
+  "baseline_limit": "Both model copies remain resident; one-active-replica baseline restricts the GPU pool to GPU0.",
+  "production_ports_untouched": true,
+  "pbrs_parity": {
+    "passed": true,
+    "eight_episodes": true,
+    "chunks": 3,
+    "success_partial_chunk": true,
+    "bootstrapped_timeout": true,
+    "padding_skipped": true,
+    "endpoint_reuse_and_context_metadata_equal": true,
+    "reward_max_abs_difference": 0.0,
+    "rewards_bitwise_equal": true,
+    "nonbootstrapped_return_max_residual": 2.3545052130202748e-08
+  },
+  "service_identity": {
+    "model_path": "/home/yifei/icr/checkpoints/ICON-4B-inference",
+    "service_protocol": "icon-arm-context-v1",
+    "context_match_mode": "arm",
+    "conditioning": {
+      "conditioning_mode": "language_context",
+      "context_frames": 8,
+      "add_context_progress_tokens": true,
+      "use_multi_image": true,
+      "use_per_frame_progress_token": true,
+      "include_language_with_context": true,
+      "language_condition_dropout_prob": 0.0,
+      "context_condition_dropout_prob": 0.0,
+      "base_model_id": "/home/yifei/icr/checkpoints/Qwen3-VL-4B-Instruct"
+    },
+    "context_demo": null,
+    "context_demo_bank": {
+      "schema_version": 1,
+      "match_mode": "arm",
+      "task_name": "handover_mic",
+      "manifest_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/inputs/contexts/handover_mic/manifest.json",
+      "manifest_sha256": "7703828fcce60e241fdd0418c2bf003d192c1be0f60cfa34ddac1c8cd0e5b2a3",
+      "object_keys": [
+        "left",
+        "right"
+      ],
+      "demos": {
+        "left": {
+          "frames_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/inputs/contexts/handover_mic/left/demo_000/frames.npy",
+          "frames_sha256": "3eecc0c5373f985bea9c19413ec9d7c60bf2ad90440dba956e8369ddf97f2bab",
+          "metadata_sha256": "b5c0e103cdd6ab404690a72d97e3492da35d2e31b97f6919d5bcf529d8274dbc",
+          "task_name": "handover_mic",
+          "task_instruction": "Grasp the rounded white tip microphone and pass it across.",
+          "split": "train",
+          "seed": 100036,
+          "actual_scene_seed": 100036,
+          "policy_checkpoint": "/home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2",
+          "camera": "head",
+          "simulator_success": true,
+          "source_frame_count": 228,
+          "frame_count": 8,
+          "selected_indices": [
+            0,
+            32,
+            65,
+            97,
+            130,
+            162,
+            195,
+            227
+          ],
+          "context_object_key": "left",
+          "demonstration_arm": "left",
+          "native_task_info": {
+            "{A}": "018_microphone/base0",
+            "{a}": "left",
+            "{b}": "right"
+          }
+        },
+        "right": {
+          "frames_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/inputs/contexts/handover_mic/right/demo_000/frames.npy",
+          "frames_sha256": "915936cfd7ef537d553c2f99c1523c28089364df4446c3c19fd6ed7b22f1f8ee",
+          "metadata_sha256": "20c7907c3cd24de459518c116813a2ebdd2db5b96c2ee35a1bd8260f35d6e32f",
+          "task_name": "handover_mic",
+          "task_instruction": "Secure the smooth plastic microphone handle using one arm and transfer it.",
+          "split": "train",
+          "seed": 100000,
+          "actual_scene_seed": 100000,
+          "policy_checkpoint": "/home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2",
+          "camera": "head",
+          "simulator_success": true,
+          "source_frame_count": 239,
+          "frame_count": 8,
+          "selected_indices": [
+            0,
+            34,
+            68,
+            102,
+            136,
+            170,
+            204,
+            238
+          ],
+          "context_object_key": "right",
+          "demonstration_arm": "right",
+          "native_task_info": {
+            "{A}": "018_microphone/base5",
+            "{a}": "right",
+            "{b}": "left"
+          }
+        }
+      },
+      "arm_keys": [
+        "left",
+        "right"
+      ]
+    },
+    "context_kv_cache": {
+      "enabled": true,
+      "implementation": "qwen3-vl-fixed-context-kv-v1",
+      "max_entries": 8,
+      "max_bytes": 1073741824,
+      "replicas": {
+        "0": {
+          "enabled": true,
+          "implementation": "qwen3-vl-fixed-context-kv-v1",
+          "max_entries": 8,
+          "max_bytes": 1073741824,
+          "entries": 0,
+          "bytes": 0,
+          "requests": 0,
+          "hits": 0,
+          "misses": 0,
+          "prefill_batches": 0,
+          "evictions": 0,
+          "invalidations": 0,
+          "fallbacks": 0,
+          "oversized_entries": 0,
+          "fallback_reasons": {}
+        },
+        "1": {
+          "enabled": true,
+          "implementation": "qwen3-vl-fixed-context-kv-v1",
+          "max_entries": 8,
+          "max_bytes": 1073741824,
+          "entries": 0,
+          "bytes": 0,
+          "requests": 0,
+          "hits": 0,
+          "misses": 0,
+          "prefill_batches": 0,
+          "evictions": 0,
+          "invalidations": 0,
+          "fallbacks": 0,
+          "oversized_entries": 0,
+          "fallback_reasons": {}
+        }
+      }
+    }
+  },
+  "cache_after": {
+    "model_path": "/home/yifei/icr/checkpoints/ICON-4B-inference",
+    "service_protocol": "icon-arm-context-v1",
+    "context_match_mode": "arm",
+    "conditioning": {
+      "conditioning_mode": "language_context",
+      "context_frames": 8,
+      "add_context_progress_tokens": true,
+      "use_multi_image": true,
+      "use_per_frame_progress_token": true,
+      "include_language_with_context": true,
+      "language_condition_dropout_prob": 0.0,
+      "context_condition_dropout_prob": 0.0,
+      "base_model_id": "/home/yifei/icr/checkpoints/Qwen3-VL-4B-Instruct"
+    },
+    "context_demo": null,
+    "context_demo_bank": {
+      "schema_version": 1,
+      "match_mode": "arm",
+      "task_name": "handover_mic",
+      "manifest_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/inputs/contexts/handover_mic/manifest.json",
+      "manifest_sha256": "7703828fcce60e241fdd0418c2bf003d192c1be0f60cfa34ddac1c8cd0e5b2a3",
+      "object_keys": [
+        "left",
+        "right"
+      ],
+      "demos": {
+        "left": {
+          "frames_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/inputs/contexts/handover_mic/left/demo_000/frames.npy",
+          "frames_sha256": "3eecc0c5373f985bea9c19413ec9d7c60bf2ad90440dba956e8369ddf97f2bab",
+          "metadata_sha256": "b5c0e103cdd6ab404690a72d97e3492da35d2e31b97f6919d5bcf529d8274dbc",
+          "task_name": "handover_mic",
+          "task_instruction": "Grasp the rounded white tip microphone and pass it across.",
+          "split": "train",
+          "seed": 100036,
+          "actual_scene_seed": 100036,
+          "policy_checkpoint": "/home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2",
+          "camera": "head",
+          "simulator_success": true,
+          "source_frame_count": 228,
+          "frame_count": 8,
+          "selected_indices": [
+            0,
+            32,
+            65,
+            97,
+            130,
+            162,
+            195,
+            227
+          ],
+          "context_object_key": "left",
+          "demonstration_arm": "left",
+          "native_task_info": {
+            "{A}": "018_microphone/base0",
+            "{a}": "left",
+            "{b}": "right"
+          }
+        },
+        "right": {
+          "frames_path": "/media/yifei/workspace_nvme/icr_motus/experiments/motus_50tasks/batch01_20261125/inputs/contexts/handover_mic/right/demo_000/frames.npy",
+          "frames_sha256": "915936cfd7ef537d553c2f99c1523c28089364df4446c3c19fd6ed7b22f1f8ee",
+          "metadata_sha256": "20c7907c3cd24de459518c116813a2ebdd2db5b96c2ee35a1bd8260f35d6e32f",
+          "task_name": "handover_mic",
+          "task_instruction": "Secure the smooth plastic microphone handle using one arm and transfer it.",
+          "split": "train",
+          "seed": 100000,
+          "actual_scene_seed": 100000,
+          "policy_checkpoint": "/home/yifei/icr/checkpoints/Motus-Pi05-RoboTwin2",
+          "camera": "head",
+          "simulator_success": true,
+          "source_frame_count": 239,
+          "frame_count": 8,
+          "selected_indices": [
+            0,
+            34,
+            68,
+            102,
+            136,
+            170,
+            204,
+            238
+          ],
+          "context_object_key": "right",
+          "demonstration_arm": "right",
+          "native_task_info": {
+            "{A}": "018_microphone/base5",
+            "{a}": "right",
+            "{b}": "left"
+          }
+        }
+      },
+      "arm_keys": [
+        "left",
+        "right"
+      ]
+    },
+    "context_kv_cache": {
+      "enabled": true,
+      "implementation": "qwen3-vl-fixed-context-kv-v1",
+      "max_entries": 8,
+      "max_bytes": 1073741824,
+      "replicas": {
+        "0": {
+          "enabled": true,
+          "implementation": "qwen3-vl-fixed-context-kv-v1",
+          "max_entries": 8,
+          "max_bytes": 1073741824,
+          "entries": 2,
+          "bytes": 250072064,
+          "requests": 121,
+          "hits": 240,
+          "misses": 2,
+          "prefill_batches": 1,
+          "evictions": 0,
+          "invalidations": 0,
+          "fallbacks": 0,
+          "oversized_entries": 0,
+          "fallback_reasons": {}
+        },
+        "1": {
+          "enabled": true,
+          "implementation": "qwen3-vl-fixed-context-kv-v1",
+          "max_entries": 8,
+          "max_bytes": 1073741824,
+          "entries": 2,
+          "bytes": 250072064,
+          "requests": 51,
+          "hits": 100,
+          "misses": 2,
+          "prefill_batches": 1,
+          "evictions": 0,
+          "invalidations": 0,
+          "fallbacks": 0,
+          "oversized_entries": 0,
+          "fallback_reasons": {}
+        }
+      }
+    }
+  },
+  "cuda_memory": {
+    "0": {
+      "peak_allocated_mib": 9679.07080078125,
+      "peak_reserved_mib": 9848.0
+    },
+    "1": {
+      "peak_allocated_mib": 9679.26611328125,
+      "peak_reserved_mib": 9848.0
+    }
+  },
+  "passed": true,
+  "raw_report": {
+    "source_path": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/icon_gpu_replicas_verified.json",
+    "sha256": "f769833f2a63cfbcb3798e08e7e8b59ff91864fcc986a6545f1b27f079d17fe8",
+    "omitted_bulk_fields": [
+      "gpu_samples",
+      "helper_events"
+    ]
+  },
+  "cases": [
+    {
+      "name": "reset_1_frame",
+      "query_frame_counts": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "logical_samples": 8,
+      "measured_latency_speedup": 1.8520713624879048,
+      "modes": {
+        "one_replica": {
+          "median_seconds": 0.5844096280634403,
+          "min_seconds": 0.5563505250029266,
+          "max_seconds": 0.6575881862081587,
+          "samples_per_second": 13.689028407197226,
+          "observed_gpus": [
+            "cuda:0"
+          ],
+          "peak_concurrent_requests": 1,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        },
+        "two_replicas": {
+          "median_seconds": 0.3155437959358096,
+          "min_seconds": 0.300700212828815,
+          "max_seconds": 0.44312917767092586,
+          "samples_per_second": 25.353057493253402,
+          "observed_gpus": [
+            "cuda:0",
+            "cuda:1"
+          ],
+          "peak_concurrent_requests": 2,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        }
+      }
+    },
+    {
+      "name": "endpoint_8_frames",
+      "query_frame_counts": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "logical_samples": 8,
+      "measured_latency_speedup": 1.7975610639762074,
+      "modes": {
+        "one_replica": {
+          "median_seconds": 1.1903746179305017,
+          "min_seconds": 1.0761365871876478,
+          "max_seconds": 1.276509900111705,
+          "samples_per_second": 6.72057340562941,
+          "observed_gpus": [
+            "cuda:0"
+          ],
+          "peak_concurrent_requests": 1,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        },
+        "two_replicas": {
+          "median_seconds": 0.6622165120206773,
+          "min_seconds": 0.5844813217408955,
+          "max_seconds": 0.6793842329643667,
+          "samples_per_second": 12.080641081553408,
+          "observed_gpus": [
+            "cuda:0",
+            "cuda:1"
+          ],
+          "peak_concurrent_requests": 2,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        }
+      }
+    },
+    {
+      "name": "mixed_prefix_lengths",
+      "query_frame_counts": [
+        1,
+        2,
+        8,
+        1,
+        2,
+        8,
+        8,
+        8
+      ],
+      "logical_samples": 8,
+      "measured_latency_speedup": 1.8761673266767525,
+      "modes": {
+        "one_replica": {
+          "median_seconds": 0.9064066139981151,
+          "min_seconds": 0.8748658187687397,
+          "max_seconds": 1.032430212944746,
+          "samples_per_second": 8.826060927239258,
+          "observed_gpus": [
+            "cuda:0"
+          ],
+          "peak_concurrent_requests": 1,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        },
+        "two_replicas": {
+          "median_seconds": 0.4831160851754248,
+          "min_seconds": 0.42840967839583755,
+          "max_seconds": 0.5570070710964501,
+          "samples_per_second": 16.55916713494462,
+          "observed_gpus": [
+            "cuda:0",
+            "cuda:1"
+          ],
+          "peak_concurrent_requests": 2,
+          "repeats": 5,
+          "all_comparisons_passed": true,
+          "all_comparisons_bitwise_equal": true,
+          "max_abs_difference": 0.0
+        }
+      }
+    }
+  ]
+}

@@ -6,6 +6,8 @@ Read before running or changing experiments:
 2. `docs/motus_task_suite.md`, `docs/motus_suite_context.md`, and
    `docs/experiment_log_20261127.md`: the current ordered ten-task experiment,
    its scene/context protocol, completed results and historical differences.
+   Read `docs/motus_refined_continuation.md` for the active November 30
+   continuation and `docs/motus_overlap_replicas.md` for its performance checks.
 3. `docs/environment_reproduction.md` and `docs/artifact_reproduction.md`: exact environments and non-code inputs.
 4. `reproducibility/task_suites/` plus `reproducibility/experiments.json` and
    `docs/experiment_results.csv`: current suite snapshots and historical recipes/results.
@@ -53,9 +55,16 @@ paths are not current machine state; inspect local status files and processes.
   updates per eligible collection, terminal padding excluded from sampling.
 - Final evaluation: 150 held-out scenes, native success, no optimization or
   reward-model inference. Training MA100 and smoke scores are separate metrics.
+  The December 1 continuation uses four evaluation scenes per GPU. Each rank
+  scores its original 75 scenes across 19 rounds. The spare lane on each GPU
+  in the last round is excluded from the success rate. Restart via the active
+  pointer to load the evaluation layout and the staged ICON gates.
 - The suite enables SAC offloading between GPU phases. The historical
   single-task launcher selects the same memory strategy with `--low-gpu-memory`.
-  The queue owns GPU-0 reward servers only while their training needs them.
+  The active refined continuation also enables reset overlap, eight environments,
+  and two reward replicas on GPUs 0/1, with HTTP request cap two. Servers run
+  only while their method needs reward inference. Default legacy execution
+  options remain unchanged.
 - Suite checkpoints deliberately omit replay: they support final evaluation,
   not exact mid-training continuation. `--resume` reuses verified completed
   stages; an interrupted training stage restarts fresh with `--restart-incomplete`.
@@ -63,9 +72,31 @@ paths are not current machine state; inspect local status files and processes.
 
 ## Active jobs
 
-- Current batch status:
-  `outputs/experiments/motus_50tasks/batch01_20261125/experiment_status.json`.
-  Inspect it before changing any source/config/model/context input.
+- On December 1 the user stopped the main queue for a separate sampled-noise
+  evaluation of the completed controllers. Check
+  `outputs/diagnostics/motus_previous_tasks_sampled_20261201/series_status.json`
+  and the host processes for live progress. Its local table is
+  `/home/yifei/icr/results_sampled.csv`. The sampled series finished with 18
+  verified results. The main queue resumed at `open_microwave/motus/eval`
+  with the ICON skip rule on December 1. Check the continuation pointer below
+  for its live stage.
+- Current continuation pointer:
+  `outputs/experiments/motus_50tasks/batch01_20261125/active_continuation.json`.
+  Its status is under `continuations/refined_20261130/experiment_status.json`.
+  Follow the pointer's `resume_argv` to preserve the handover Robometer skip
+  and the December 1 rule for pending methods. Run frozen Motus, then ICON.
+  Run simulator sparse if ICON matches or exceeds frozen Motus, then run
+  Robometer if ICON also matches or exceeds sparse. Compare native successes
+  on the same task's 150-scene final evaluation. Keep completed evaluations in the table.
+  The three completed handover evaluations remain in the comparison.
+  The root `experiment_status.json` remains the stopped original generation.
+  Inspect the active child before changing any source/config/model/context input.
+  Batch `current.log` and `progress.log` follow the child. Open
+  `/home/yifei/icr/results.csv` for the live combined table. The publisher
+  writes to this regular file in the checkout through its batch output path.
+  Batch `results_current.json` and `results_current.csv` also follow the child. The original 15-row CSV is
+  archived as `results.before_refined_20261130.csv`. Keep the original status,
+  `results.json`, pins, configurations and checkpoints intact.
 - Check `outputs/**/experiment_status.json` and host-visible processes first.
   A sandbox process list can omit host GPU jobs.
 - Running queues pin source/config/model/demo hashes and file identities. Do

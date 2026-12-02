@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "task": "place_a2b_right",
+  "set_id": 0,
+  "episodes": 150,
+  "held_out_sha256": "14cc49e3c1fd3fce845dd2d5695e7e49644856c729f4f5e0e9d5f73cac12fabb",
+  "provenance": "historical_suite",
+  "actual_seed_overrides": {},
+  "unique_actual_scenes": 150,
+  "original_scene_table": "outputs/experiments/motus_50tasks/batch01_20261125/inputs/seeds/validated/place_a2b_right.json",
+  "original_validation_sha256": "2f3a05a5efd2343ed11a9faadcccfb70b180fd27f89b69cc0c926e9b83da9efc",
+  "original_validation_method": "upstream_expert_seed_table_first_150",
+  "mapping_evidence": "Verified ordered native +1 reset retries on both ranks in all four official evaluations, including the final wraparound reset. Cross-checked the resulting mapping against independent sampled-evaluation episode records.",
+  "official_evaluations": {
+    "motus": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/tasks/03_place_a2b_right/motus/eval",
+      "process_log_sha256": "50ccb6bf4dc0a10f474249b8764cb1bdc2ef4f514e53c345092f8fe9856ddb03",
+      "completed_json_sha256": "3ec698740bc19d3015f561ecea9614b32ed9e1b8a0c2bbd8ef3f0840429f63e3",
+      "successes": 44
+    },
+    "simulator": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/tasks/03_place_a2b_right/simulator/eval",
+      "process_log_sha256": "632cca12e233d0a92835a9ca647bc5052978b20ba9258e80b663d1ed7be4a301",
+      "completed_json_sha256": "9a7d5064bd82a54719da9753d1713279eab2b75a4864a6f68424806deab6f953",
+      "successes": 31
+    },
+    "icon": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/tasks/03_place_a2b_right/icon/eval",
+      "process_log_sha256": "86324e4cfc7fe5325ca4b9f09109e1faf0ecc9d468450187b9c2b7090c9c8a37",
+      "completed_json_sha256": "9b5173fd4a0ab82150f5f6000e439ff8249a3fffb267acdb3fd614e0c9c23149",
+      "successes": 38
+    },
+    "robometer": {
+      "stage_directory": "outputs/experiments/motus_50tasks/batch01_20261125/tasks/03_place_a2b_right/robometer/eval",
+      "process_log_sha256": "98c89e6b0d8586465aaf2a182253e514887725cb9b28c6e02985679726088dd4",
+      "completed_json_sha256": "55addc611c48453e5b40e1a1851996359700855395e3bdb2e49f45531bcf22e9",
+      "successes": 33
+    }
+  },
+  "sampled_scene_cross_checks": {
+    "simulator": {
+      "episodes": 150,
+      "episode_results_csv_sha256": "335e72af788a7cad02d5869006a1ce28b812cb4f51621b9c7db631b3066fd17c"
+    },
+    "icon": {
+      "episodes": 150,
+      "episode_results_csv_sha256": "fed91cf4988be0160a50a03370856fb34ae1e5010ae88ee05afee2ebf827f481"
+    }
+  }
+}

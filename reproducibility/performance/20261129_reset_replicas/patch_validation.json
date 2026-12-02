@@ -1,0 +1,58 @@
+{
+  "timestamp_utc": "2026-11-29T10:34:16.564958+00:00",
+  "passed": true,
+  "scope": "Disposable fixtures only; live checkout and its lock were not used",
+  "file_count": 14,
+  "patch_sha256": "8955d847853df7649760296c79eafa85c04885416a3cbc0a2a5c6f8f6ecd232a",
+  "cases": [
+    {
+      "case": "dry_run_preserves_sources",
+      "returncode": 0,
+      "expected_returncode": 0,
+      "stdout": "checking file scripts/benchmark_reset_overlap.py\nchecking file scripts/benchmark_reward_replicas.py\nchecking file scripts/run_motus_task_suite.py\nchecking file scripts/verify_reward_replica_pbrs.py\nchecking file src/icl_reward/http.py\nchecking file src/icl_reward/rlinf_reward.py\nchecking file tests/test_context_preprocessing_cache.py\nchecking file tests/test_motus_performance_options.py\nchecking file tests/test_reset_overlap.py\nchecking file tests/test_reset_overlap_benchmark.py\nchecking file tests/test_reward_history_sampling.py\nchecking file tests/test_reward_replica_client.py\nchecking file third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py\nchecking file third_party/robometer_v2/robometer/data/collators/rbm_heads.py\nPatch checks passed. Add --apply to install while the queue remains stopped.\n",
+      "stderr": ""
+    },
+    {
+      "case": "active_queue_lock_refused",
+      "returncode": 2,
+      "expected_returncode": 2,
+      "stdout": "",
+      "stderr": "Skipped: the production queue holds the experiment lock. No source changed.\n"
+    },
+    {
+      "case": "changed_baseline_refused",
+      "returncode": 1,
+      "expected_returncode": 1,
+      "stdout": "",
+      "stderr": "Source differs from the tested baseline: scripts/run_motus_task_suite.py. No source changed.\n"
+    },
+    {
+      "case": "changed_patch_digest_refused",
+      "returncode": 1,
+      "expected_returncode": 1,
+      "stdout": "",
+      "stderr": "Patch digest does not match manifest.\n"
+    },
+    {
+      "case": "symlink_escape_refused",
+      "returncode": 1,
+      "expected_returncode": 1,
+      "stdout": "",
+      "stderr": "Unsafe patch path: scripts/run_motus_task_suite.py\n"
+    },
+    {
+      "case": "apply_and_candidate_hashes_match",
+      "returncode": 0,
+      "expected_returncode": 0,
+      "stdout": "checking file scripts/benchmark_reset_overlap.py\nchecking file scripts/benchmark_reward_replicas.py\nchecking file scripts/run_motus_task_suite.py\nchecking file scripts/verify_reward_replica_pbrs.py\nchecking file src/icl_reward/http.py\nchecking file src/icl_reward/rlinf_reward.py\nchecking file tests/test_context_preprocessing_cache.py\nchecking file tests/test_motus_performance_options.py\nchecking file tests/test_reset_overlap.py\nchecking file tests/test_reset_overlap_benchmark.py\nchecking file tests/test_reward_history_sampling.py\nchecking file tests/test_reward_replica_client.py\nchecking file third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py\nchecking file third_party/robometer_v2/robometer/data/collators/rbm_heads.py\npatching file scripts/benchmark_reset_overlap.py\npatching file scripts/benchmark_reward_replicas.py\npatching file scripts/run_motus_task_suite.py\npatching file scripts/verify_reward_replica_pbrs.py\npatching file src/icl_reward/http.py\npatching file src/icl_reward/rlinf_reward.py\npatching file tests/test_context_preprocessing_cache.py\npatching file tests/test_motus_performance_options.py\npatching file tests/test_reset_overlap.py\npatching file tests/test_reset_overlap_benchmark.py\npatching file tests/test_reward_history_sampling.py\npatching file tests/test_reward_replica_client.py\npatching file third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py\npatching file third_party/robometer_v2/robometer/data/collators/rbm_heads.py\nApplied. Refresh vendor_patches before the next backup commit.\n",
+      "stderr": ""
+    },
+    {
+      "case": "reapply_refused",
+      "returncode": 1,
+      "expected_returncode": 1,
+      "stdout": "",
+      "stderr": "Source differs from the tested baseline: scripts/benchmark_reset_overlap.py. No source changed.\n"
+    }
+  ]
+}

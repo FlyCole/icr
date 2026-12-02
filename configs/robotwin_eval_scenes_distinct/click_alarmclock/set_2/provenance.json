@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "task": "click_alarmclock",
+  "set_id": 2,
+  "episodes": 150,
+  "held_out_sha256": "abda6cbfaf4e8a506832eecd3afba9802c4e6f5381bf6b597b4a0b46a1093837",
+  "provenance": "native_expert_verified",
+  "actual_seed_overrides": {},
+  "candidate_sha256": "9d49b0be627b5e772dd21b8c60e2395c245a0d5baae766314c75705742062535",
+  "training_sha256": "88931ff9c5dede63e1b2786ba90bb81d1d2f79b06619e5026b52dd49c324bae6",
+  "validator_sha256": "ac069515c4979e34ac374d4918d3cefc4de5931c7595e5a706e8ec4d2344b8e5",
+  "validation_receipt_sha256": "b650ef0954c4187f15e881eb21955a1e7aac75f10acfead5f4d70473c9990a12",
+  "candidate_stream": 1
+}

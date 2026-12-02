@@ -213,7 +213,7 @@
     },
     {
       "base_commit": "b68c27ef7df11cdebdfef995c78644c3cb33cdf3",
-      "expected_tree": "f76fc6cac4310e7bb9ac7eeb931606902ee3aa1e",
+      "expected_tree": "a2ae27018f4ed42ba3e39add618f414613504782",
       "files": [
         {
           "blob": "a9754441d1bb46d2be81edb861476fa89c2ae868",
@@ -235,6 +235,20 @@
           "path": "robometer/configs/eval_configs.py",
           "sha256": "7dae6f0cafce4c0abcfe092fa889210ba5b5763b50d10c0c1da6087d0cafd89d",
           "size": 11613
+        },
+        {
+          "blob": "ee7bb4be8d80d4c37e5528549bd92c828750cc03",
+          "mode": "100644",
+          "path": "robometer/data/collators/context_preprocessing_cache.py",
+          "sha256": "753d6add0946c51cbba95a13d2ea0ef69bcc5449610837d14ee095bc7c6597ce",
+          "size": 12299
+        },
+        {
+          "blob": "7cf8e1c56015bf879c7207d32224649699c89451",
+          "mode": "100755",
+          "path": "robometer/data/collators/rbm_heads.py",
+          "sha256": "1b198fc2c53c9b4c3a4a29c305449743e8a4e050a44ea3c7c44e32873ad20943",
+          "size": 45117
         },
         {
           "blob": "3d4e5cc95a2ba229c6fd55f340ec065938b84895",
@@ -281,7 +295,7 @@
       ],
       "name": "third_party/robometer_v2",
       "patch": "robometer_v2.patch",
-      "patch_sha256": "14e4b0316c30d233523860695fb3510f8dc0e9348f7a4649cf6fc0097fed2de0",
+      "patch_sha256": "a5fa6693daa4e99f6f6943e3f0d0b9fd02d675a6bb1b127ace81a1941337827e",
       "path": "third_party/robometer_v2",
       "url": "git@github.com:sNiper-Qian/robometer-v2.git"
     },

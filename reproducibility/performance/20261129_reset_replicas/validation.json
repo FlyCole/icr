@@ -1,0 +1,299 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-11-29T10:31:13.720034+00:00",
+  "scope": "Cumulative isolated candidate; active production source unchanged; no deployment claimed.",
+  "previous_history_preprocessing_validation": {
+    "path": "../20261129_context_cache/validation.json",
+    "sha256": "ff2badef3639cef81c80011f28d671b051dcc60343303ba6b4174d8e9cd64c8f",
+    "history_regression": "157 passed; final history tests 62 passed; counts overlap",
+    "context_preprocessing": {
+      "schema_version": 1,
+      "verified_at_utc": "2026-11-29T04:56:58.169956+00:00",
+      "gpu_inference_performed": false,
+      "production_requests_performed": false,
+      "production_files_modified": false,
+      "files": {
+        "candidate/third_party/robometer_v2/robometer/data/collators/rbm_heads.py": "1b198fc2c53c9b4c3a4a29c305449743e8a4e050a44ea3c7c44e32873ad20943",
+        "candidate/third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py": "753d6add0946c51cbba95a13d2ea0ef69bcc5449610837d14ee095bc7c6597ce",
+        "candidate/tests/test_context_preprocessing_cache.py": "af19b77c115bd6fbc1bb1225209306c74a2ad257bca301b1e139e841baa9007d"
+      },
+      "tests": [
+        {
+          "command": "ICON_TEST_PROCESSOR=/home/yifei/icr/checkpoints/Qwen3-VL-4B-Instruct CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1 MPLCONFIGDIR=/tmp/icr_context_cache_mpl OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 /home/yifei/icr/.venv-icon/bin/python outputs/performance_20261129_context_cache/candidate/tests/test_context_preprocessing_cache.py -q",
+          "exit_code": 0,
+          "passed": 10,
+          "skipped": 0,
+          "test_body_seconds": 5.227
+        },
+        {
+          "command": "ICON_TEST_PROCESSOR=/home/yifei/icr/checkpoints/Qwen3-VL-4B-Instruct CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 /home/yifei/icr/rlinf/bin/python -m pytest -q outputs/performance_20261129_context_cache/candidate/tests/test_context_preprocessing_cache.py",
+          "exit_code": 0,
+          "passed": 0,
+          "skipped": 10,
+          "seconds": 2.76,
+          "reason": "RLInf environment lacks Qwen3-VL processor dependencies; clean SkipTest at class setup"
+        },
+        {
+          "command": "CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1 /home/yifei/icr/.venv-icon/bin/python outputs/performance_20261129_context_cache/candidate/tests/test_context_preprocessing_cache.py -q",
+          "exit_code": 0,
+          "passed": 0,
+          "skipped_classes": 1,
+          "reason": "No ICON_TEST_PROCESSOR supplied and candidate checkout has no local processor artifact; clean SkipTest"
+        }
+      ],
+      "coverage": [
+        "Exact cold/warm CPU processor tensor parity, 1/2/8 query frames",
+        "Selected left/right context, mixed and swapped order, changed instructions",
+        "Raw context mutation with stale claimed SHA, output tensor/PIL mutation",
+        "Processor configuration invalidation, including mutation between prepare/process",
+        "Entry/byte limits, clear and deepcopy",
+        "Training/no-context and unsupported processor fallbacks",
+        "Concurrent collators sharing unchanged original processor",
+        "Custom context image resize options safely fall back with exact baseline parity"
+      ]
+    },
+    "kv_regression": {
+      "passed": 15,
+      "seconds": 0.39,
+      "scope": "Tiny real Qwen3-VL CPU, existing context KV tests; no production weights/inference"
+    },
+    "scope_note": "Earlier CPU/cache evidence; its GPU skip decision is historical, not the status of the newly authorized diagnostic."
+  },
+  "client_validation": {
+    "schema_version": 1,
+    "verified_at_utc": "2026-11-29T10:25:44.121227+00:00",
+    "candidate": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/candidate",
+    "files": {
+      "src/icl_reward/http.py": {
+        "candidate_sha256": "ac4a181cbe1e0c7540c4cbb63722b2603cf561be9c23b56db5f0cf2709b01bda",
+        "baseline_sha256": "5dc6d77fa046c2f04a50354be7f7961caf86f6e9513712afa52a054ca896406a"
+      },
+      "src/icl_reward/rlinf_reward.py": {
+        "candidate_sha256": "bcd4260e1eca380e7b3fe98aca3c87f90f811fd1234741498d450211f489b739",
+        "baseline_sha256": "3c85ef70b2cba07d1967073e6176ff638e7840c57d2855ab28732a5e40bcf496"
+      },
+      "tests/test_reward_replica_client.py": {
+        "candidate_sha256": "09fc19ceda3a936354ff5452e08d47ba8f69bcdf6f40d7e276d8ce54cebfa98f",
+        "baseline_sha256": null
+      }
+    },
+    "tests": {
+      "command": "CUDA_VISIBLE_DEVICES='' PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONPATH=/home/yifei/icr/outputs/performance_20261129_reset_replicas/candidate/src:/home/yifei/icr/outputs/performance_20261129_reset_replicas/candidate/third_party/rlinf /home/yifei/icr/rlinf/bin/python -m pytest -q outputs/performance_20261129_reset_replicas/candidate/tests/test_reward_replica_client.py outputs/performance_20261129_reset_replicas/candidate/tests/test_robometer_reward.py outputs/performance_20261129_reset_replicas/candidate/tests/test_icon_arm_context.py outputs/performance_20261129_reset_replicas/candidate/tests/test_reward_history_sampling.py --junitxml=/home/yifei/icr/outputs/performance_20261129_reset_replicas/client_validation.junit.xml",
+      "exit_code": 0,
+      "passed": 166,
+      "new_client_tests": 18,
+      "existing_regression_tests": 148,
+      "failures": 0,
+      "errors": 0,
+      "reported_seconds": 37.39,
+      "junit": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/client_validation.junit.xml",
+      "socket_permission": "Escalated CPU-only tests required because default sandbox blocks localhost socket creation."
+    },
+    "verified": [
+      "positive integer option max_concurrent_requests, default1 compatibility",
+      "shape-compatible batch limit2, original result order after out-of-order completion",
+      "independent persistent worker Sessions, close once, threads drained",
+      "close waits for active prediction",
+      "entire call validated before first HTTP work",
+      "at most configured in-flight submissions, no unbounded executor queue",
+      "worker failure cancels unstarted work and drains active work before returning",
+      "PBRS all-episode history remains unchanged on any HTTP failure; later retry succeeds",
+      "strict mixed-left/right context selection confirmation retained"
+    ],
+    "limitations": [
+      "No requests sent to production services.",
+      "No GPU inference or multi-GPU numerical parity measurement performed.",
+      "Default request concurrency stays1; two-replica launcher must opt in with reward.model.max_concurrent_requests=2."
+    ],
+    "production_files_modified": false,
+    "gpu_inference_performed": false
+  },
+  "launcher_validation": {
+    "timestamp_utc": "2026-11-29T10:26:10.423405+00:00",
+    "scope": "Isolated candidate only; no production source edits, GPU jobs or HTTP requests.",
+    "files": {
+      "scripts/run_motus_task_suite.py": "448eb2962dcb8c812964e733ab360b310c71ebd78d9165a98381feb600e75dc4",
+      "tests/test_motus_performance_options.py": "2b0b2cfffeed0303c97042629818908705513ccf051c9a9ccf7841014a186a59"
+    },
+    "candidate_test_input_copy": {
+      "path": "third_party/robotwin/task_config/_eval_step_limit.yml",
+      "sha256": "41c62bd26184977bae45aee555edd0cc21de5cddf560c2595921fc23a1e3b551",
+      "source": "/home/yifei/icr/third_party/robotwin/task_config/_eval_step_limit.yml"
+    },
+    "command": "env CUDA_VISIBLE_DEVICES='' PYTHONPATH='/home/yifei/icr/outputs/performance_20261129_reset_replicas/candidate/src:/home/yifei/icr/outputs/performance_20261129_reset_replicas/candidate/third_party/rlinf' OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 /home/yifei/icr/rlinf/bin/python -m pytest -q tests/test_motus_performance_options.py tests/test_motus_task_suite.py --tb=short",
+    "cwd": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/candidate",
+    "result": "71 passed in 5.35s",
+    "new_option_tests": 39,
+    "historical_suite_tests": 32,
+    "log": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/launcher_tests.log",
+    "production_matches_baseline": true,
+    "production_sha256": "d0d66a115fd45daa07980abb2bda271be83cead484caa6e13cfe248876172651",
+    "defaults": {
+      "overlap_env_bootstrap": false,
+      "reward_replicas": 1
+    },
+    "opt_in_cli": "--overlap-env-bootstrap --reward-replicas 2",
+    "manifest_contract": "prepared_manifest.performance_options; requested options must match on prepare, Suite construction/check-only, stage receipt reuse and benchmark selection reuse.",
+    "config_contract": "runner.overlap_env_bootstrap applies only to train/smoke/benchmark; reward.model.max_concurrent_requests=2 only for ICON/Robometer replica2, max_request_batch_size stays2; eval configs exactly equal defaults.",
+    "server_contract": "Actual num_gpus/max_workers equal requested replicas; child-local CUDA_VISIBLE_DEVICES=0,1 only for replica2; original Robometer converter fingerprint preserved.",
+    "readiness_proof": [
+      "Health total/available GPU counts",
+      "gpu_status exact replica IDs, ready states, worker count and pool size",
+      "Owned PID listening socket on expected port",
+      "ICON global task/manifest hash and every arm frame/metadata hash",
+      "ICON enabled exact-implementation KV cache on each replica"
+    ],
+    "limitations": "Startup validates instantiated caches, not warm entries; the shared context bank is attached before GPU dispatch. No actual two-GPU service was launched by this validation."
+  },
+  "reset_overlap": {
+    "cpu": {
+      "passed": 2,
+      "source": "Parent verified CPU runner/reset fixture tests"
+    },
+    "cuda": {
+      "status": "passed",
+      "started_at_utc": "2026-11-29T10:26:55.653261+00:00",
+      "cwd": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/candidate",
+      "command": [
+        "/home/yifei/icr/rlinf/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "-s",
+        "tests/test_reset_overlap.py::test_cuda_reset_overlap_preserves_collection_and_real_sac_updates",
+        "--junitxml=/home/yifei/icr/outputs/performance_20261129_reset_replicas/reset_overlap_cuda_gpu1_20261129T102655Z.junit.xml"
+      ],
+      "CUDA_VISIBLE_DEVICES": "1",
+      "log": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/reset_overlap_cuda_gpu1_20261129T102655Z.log",
+      "junit": "/home/yifei/icr/outputs/performance_20261129_reset_replicas/reset_overlap_cuda_gpu1_20261129T102655Z.junit.xml",
+      "scope": "Tiny Gaussian20x32 heads, real CUDA SAC loss/Adam updates, deterministic CPU simulator/reset/transport fixtures; no checkpoint/Ray/reward service/native renderer.",
+      "device_name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "returncode": 0,
+      "elapsed_seconds": 13.33546281605959,
+      "finished_at_utc": "2026-11-29T10:27:08.988877+00:00"
+    },
+    "scope_limit": "Tiny Gaussian heads and deterministic simulator/transport fixtures exercise actual runner, env-worker and SAC losses/Adam updates; not full Motus/RoboTwin training parity."
+  },
+  "real_checkpoint_replica_gpu": {
+    "status": "passed",
+    "methods": {
+      "icon": {
+        "status": "passed",
+        "report": "icon_gpu.json",
+        "pbrs_rewards_bitwise_equal": true,
+        "latency_speedups": {
+          "reset_1_frame": 1.8520713624879048,
+          "endpoint_8_frames": 1.7975610639762074,
+          "mixed_prefix_lengths": 1.8761673266767525
+        }
+      },
+      "robometer": {
+        "status": "passed",
+        "report": "robometer_gpu.json",
+        "pbrs_rewards_bitwise_equal": true,
+        "latency_speedups": {
+          "reset_1_frame": 1.7310154299942293,
+          "endpoint_8_frames": 1.8122279452738752,
+          "mixed_prefix_lengths": 1.890358819761567
+        }
+      }
+    },
+    "pending_methods": []
+  },
+  "native_reset_overlap_benchmark": {
+    "status": "passed",
+    "report": "native_reset.json",
+    "num_native_envs": 1,
+    "warmup_resets": 1,
+    "measured_resets": 2,
+    "all_scene_state_pixels_rng_identity_exact": true,
+    "tiny_sac_weights_exact": true,
+    "limitation": "One environment and two measured resets. Synthetic matched tiny-head SAC work; times include barriers/hashing and are only an overlap estimate. Does not establish eight-environment concurrency, production memory safety, end-to-end throughput or identical future trajectories."
+  },
+  "patch_validation": {
+    "timestamp_utc": "2026-11-29T10:34:16.564958+00:00",
+    "passed": true,
+    "scope": "Disposable fixtures only; live checkout and its lock were not used",
+    "file_count": 14,
+    "patch_sha256": "8955d847853df7649760296c79eafa85c04885416a3cbc0a2a5c6f8f6ecd232a",
+    "cases": [
+      {
+        "case": "dry_run_preserves_sources",
+        "returncode": 0,
+        "expected_returncode": 0,
+        "stdout": "checking file scripts/benchmark_reset_overlap.py\nchecking file scripts/benchmark_reward_replicas.py\nchecking file scripts/run_motus_task_suite.py\nchecking file scripts/verify_reward_replica_pbrs.py\nchecking file src/icl_reward/http.py\nchecking file src/icl_reward/rlinf_reward.py\nchecking file tests/test_context_preprocessing_cache.py\nchecking file tests/test_motus_performance_options.py\nchecking file tests/test_reset_overlap.py\nchecking file tests/test_reset_overlap_benchmark.py\nchecking file tests/test_reward_history_sampling.py\nchecking file tests/test_reward_replica_client.py\nchecking file third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py\nchecking file third_party/robometer_v2/robometer/data/collators/rbm_heads.py\nPatch checks passed. Add --apply to install while the queue remains stopped.\n",
+        "stderr": ""
+      },
+      {
+        "case": "active_queue_lock_refused",
+        "returncode": 2,
+        "expected_returncode": 2,
+        "stdout": "",
+        "stderr": "Skipped: the production queue holds the experiment lock. No source changed.\n"
+      },
+      {
+        "case": "changed_baseline_refused",
+        "returncode": 1,
+        "expected_returncode": 1,
+        "stdout": "",
+        "stderr": "Source differs from the tested baseline: scripts/run_motus_task_suite.py. No source changed.\n"
+      },
+      {
+        "case": "changed_patch_digest_refused",
+        "returncode": 1,
+        "expected_returncode": 1,
+        "stdout": "",
+        "stderr": "Patch digest does not match manifest.\n"
+      },
+      {
+        "case": "symlink_escape_refused",
+        "returncode": 1,
+        "expected_returncode": 1,
+        "stdout": "",
+        "stderr": "Unsafe patch path: scripts/run_motus_task_suite.py\n"
+      },
+      {
+        "case": "apply_and_candidate_hashes_match",
+        "returncode": 0,
+        "expected_returncode": 0,
+        "stdout": "checking file scripts/benchmark_reset_overlap.py\nchecking file scripts/benchmark_reward_replicas.py\nchecking file scripts/run_motus_task_suite.py\nchecking file scripts/verify_reward_replica_pbrs.py\nchecking file src/icl_reward/http.py\nchecking file src/icl_reward/rlinf_reward.py\nchecking file tests/test_context_preprocessing_cache.py\nchecking file tests/test_motus_performance_options.py\nchecking file tests/test_reset_overlap.py\nchecking file tests/test_reset_overlap_benchmark.py\nchecking file tests/test_reward_history_sampling.py\nchecking file tests/test_reward_replica_client.py\nchecking file third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py\nchecking file third_party/robometer_v2/robometer/data/collators/rbm_heads.py\npatching file scripts/benchmark_reset_overlap.py\npatching file scripts/benchmark_reward_replicas.py\npatching file scripts/run_motus_task_suite.py\npatching file scripts/verify_reward_replica_pbrs.py\npatching file src/icl_reward/http.py\npatching file src/icl_reward/rlinf_reward.py\npatching file tests/test_context_preprocessing_cache.py\npatching file tests/test_motus_performance_options.py\npatching file tests/test_reset_overlap.py\npatching file tests/test_reset_overlap_benchmark.py\npatching file tests/test_reward_history_sampling.py\npatching file tests/test_reward_replica_client.py\npatching file third_party/robometer_v2/robometer/data/collators/context_preprocessing_cache.py\npatching file third_party/robometer_v2/robometer/data/collators/rbm_heads.py\nApplied. Refresh vendor_patches before the next backup commit.\n",
+        "stderr": ""
+      },
+      {
+        "case": "reapply_refused",
+        "returncode": 1,
+        "expected_returncode": 1,
+        "stdout": "",
+        "stderr": "Source differs from the tested baseline: scripts/benchmark_reset_overlap.py. No source changed.\n"
+      }
+    ]
+  },
+  "limitations": [
+    "Configured protocols/budgets are preserved; full stochastic/native trajectories or final training outcomes are not guaranteed identical.",
+    "Shared GPU timing cannot establish uncontended end-to-end training speedup.",
+    "No patch has been applied to the production checkout."
+  ],
+  "native_reset_harness_cpu": {
+    "passed": 14,
+    "scope": "Clock-free/unit checks for the bounded native diagnostic; native timing run remains separate.",
+    "source_file": "scripts/benchmark_reset_overlap.py",
+    "source_sha256": "b1be93df6b2a49fe297100fbfd115771f25598de4b2aacdf380d5858870b9a45",
+    "test_file": "tests/test_reset_overlap_benchmark.py"
+  },
+  "production_apply_guard": {
+    "command": "rlinf/bin/python reproducibility/performance/20261129_reset_replicas/apply.py",
+    "exit_code": 2,
+    "result": "Skipped: the production queue holds the experiment lock. No source changed.",
+    "scope": "Parent executed check-only against the active lock; no apply attempted."
+  },
+  "production_pins_after": {
+    "checked_at_utc": "2026-11-29T10:36:01.061034+00:00",
+    "checked": 2163,
+    "content_hashes_checked": 2156,
+    "mismatches": [],
+    "production_stage": "handover_mic/icon/train",
+    "production_global_step": 381,
+    "apply_guard_exitcode": 2,
+    "apply_guard_result": "Skipped: the production queue holds the experiment lock. No source changed."
+  }
+}

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import io
 import json
+from collections.abc import Sequence
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass
+import threading
 from typing import Any, cast
 
 import numpy as np
@@ -55,6 +58,27 @@ def sample_prefix(frames: np.ndarray, max_frames: int) -> np.ndarray:
     return frames[np.linspace(0, len(frames) - 1, max_frames, dtype=int)]
 
 
+def sample_prefix_history(frames: Sequence[np.ndarray], max_frames: int) -> np.ndarray:
+    """Sample an already validated RGB history before copying its frame pixels.
+
+    The reward model stores same-shaped uint8 RGB frames after validating each
+    incoming chunk. Select exactly the indices used by :func:`sample_prefix`,
+    then stack only those frames, rather than materializing the growing history.
+    The returned contiguous array owns its data, including short prefixes.
+    """
+    if max_frames < 2:
+        raise ValueError("max_frames must be at least 2 to retain both endpoints")
+    count = len(frames)
+    if not count:
+        raise ValueError("Expected a nonempty RGB frame history")
+    indices = (
+        range(count)
+        if count <= max_frames
+        else np.linspace(0, count - 1, max_frames, dtype=int)
+    )
+    return validate_frames(np.stack([frames[index] for index in indices]))
+
+
 class RobometerClient:
     """Bounded HTTP calls with strict result validation and no reward fallback."""
 
@@ -64,6 +88,7 @@ class RobometerClient:
         connect_timeout_s: float = 5.0,
         read_timeout_s: float = 120.0,
         max_request_batch_size: int | None = None,
+        max_concurrent_requests: int = 1,
     ) -> None:
         if not server_url.startswith(("http://", "https://")):
             raise ValueError("server_url must start with http:// or https://")
@@ -73,13 +98,46 @@ class RobometerClient:
             type(max_request_batch_size) is not int or max_request_batch_size < 1
         ):
             raise ValueError("max_request_batch_size must be a positive integer or None")
+        if type(max_concurrent_requests) is not int or max_concurrent_requests < 1:
+            raise ValueError("max_concurrent_requests must be a positive integer")
         self.url = server_url.rstrip("/") + "/evaluate_batch_npy"
         self.timeout = (connect_timeout_s, read_timeout_s)
         self.max_request_batch_size = max_request_batch_size
+        self.max_concurrent_requests = max_concurrent_requests
         self.session = requests.Session()
+        self._predict_lock = threading.RLock()
+        self._worker_state = threading.local()
+        self._worker_sessions: list[requests.Session] = []
+        self._sessions_lock = threading.Lock()
+        self._executor: ThreadPoolExecutor | None = None
+        self._closed = False
 
     def close(self) -> None:
-        self.session.close()
+        # A concurrent predict must finish/drain before any of its Sessions are
+        # closed. Repeated close is harmless, and a closed client cannot reopen.
+        with self._predict_lock:
+            if self._closed:
+                return
+            self._closed = True
+            if self._executor is not None:
+                self._executor.shutdown(wait=True, cancel_futures=True)
+                self._executor = None
+            for session in self._worker_sessions:
+                session.close()
+            self._worker_sessions.clear()
+            self.session.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+    def _initialize_worker(self) -> None:
+        session = requests.Session()
+        with self._sessions_lock:
+            self._worker_sessions.append(session)
+        self._worker_state.session = session
 
     def predict(self, samples: list[ProgressSample]) -> list[ProgressPrediction]:
         """Score real prefixes in equal-shape batches, preserving sample order.
@@ -89,23 +147,87 @@ class RobometerClient:
         An optional request limit bounds GPU inference batches independently
         of simulator concurrency, without changing any episode's frames.
         """
+        with self._predict_lock:
+            if self._closed:
+                raise RuntimeError("Robometer client is closed")
+            return self._predict(samples)
+
+    def _predict(self, samples: list[ProgressSample]) -> list[ProgressPrediction]:
         if not samples:
             return []
         groups: dict[tuple[int, ...], list[tuple[int, ProgressSample]]] = {}
+        # Validate the entire call before any request is submitted. A late
+        # malformed sample must not cause partial network work/history updates.
         for index, sample in enumerate(samples):
             frames = validate_frames(sample.frames)
-            if not sample.task.strip():
+            if not isinstance(sample.task, str) or not sample.task.strip():
                 raise ValueError("Robometer requires a nonempty task instruction")
+            if not isinstance(sample.sample_id, str):
+                raise ValueError("Robometer sample_id must be a string")
+            if sample.context_object_key is not None and (
+                not isinstance(sample.context_object_key, str) or not sample.context_object_key.strip()
+            ):
+                raise ValueError("Robometer context_object_key must be a nonempty string or None")
             groups.setdefault(frames.shape, []).append((index, sample))
         predictions: list[ProgressPrediction | None] = [None] * len(samples)
+        batches = []
         for group in groups.values():
             limit = self.max_request_batch_size or len(group)
             for start in range(0, len(group), limit):
-                request = group[start : start + limit]
+                batches.append(group[start : start + limit])
+        if self.max_concurrent_requests == 1:
+            # Preserve the historical direct _predict_batch call (including
+            # tests/custom callers that replace it) and the main Session.
+            for request in batches:
                 batch = self._predict_batch([sample for _, sample in request])
                 for (index, _), prediction in zip(request, batch, strict=True):
                     predictions[index] = prediction
+        else:
+            self._predict_concurrently(batches, predictions)
         return cast(list[ProgressPrediction], predictions)
+
+    def _predict_concurrently(self, batches, predictions) -> None:
+        if self._executor is None:
+            self._executor = ThreadPoolExecutor(
+                max_workers=self.max_concurrent_requests,
+                thread_name_prefix=f"robometer-http-{id(self):x}",
+                initializer=self._initialize_worker,
+            )
+        iterator = iter(enumerate(batches))
+        pending = {}
+
+        def submit_one():
+            try:
+                number, request = next(iterator)
+            except StopIteration:
+                return False
+            future = self._executor.submit(self._predict_batch, [sample for _, sample in request])
+            pending[future] = (number, request)
+            return True
+
+        try:
+            for _ in range(min(self.max_concurrent_requests, len(batches))):
+                submit_one()
+            while pending:
+                completed, _ = wait(pending, return_when=FIRST_COMPLETED)
+                # Do not refill until every completed result has been checked;
+                # a failure in this group must stop further submissions.
+                for future in sorted(completed, key=lambda f: pending[f][0]):
+                    _, request = pending.pop(future)
+                    batch = future.result()
+                    for (index, _), prediction in zip(request, batch, strict=True):
+                        predictions[index] = prediction
+                while len(pending) < self.max_concurrent_requests and submit_one():
+                    pass
+        except BaseException:
+            # Requests already in flight cannot be cancelled safely. Drain them
+            # before raising, so the next reward call has no leftover workers
+            # touching its transport or episode state. Unstarted work is dropped.
+            for future in pending:
+                future.cancel()
+            if pending:
+                wait(pending)
+            raise
 
     def _predict_batch(self, samples: list[ProgressSample]) -> list[ProgressPrediction]:
         files: dict[str, tuple[str, bytes, str]] = {}
@@ -143,7 +265,8 @@ class RobometerClient:
                 }
             )
         try:
-            response = self.session.post(
+            session = getattr(self._worker_state, "session", self.session)
+            response = session.post(
                 self.url, data=data, files=files, timeout=self.timeout
             )
             response.raise_for_status()

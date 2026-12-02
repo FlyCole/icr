@@ -9,6 +9,20 @@ completed 150-scene results. Large model weights, simulator assets and learned
 final checkpoints are separate artifacts. The current batch is still running;
 its documentation snapshot is not a claim that all ten tasks completed.
 
+The November 30 refined continuation is documented in
+[the current continuation guide](motus_refined_continuation.md). It retains the
+same top-level experiment folder and the original 15 completed evaluations,
+with a fresh execution subfolder and explicit source-transition evidence.
+Read its `active_continuation.json` pointer; the old root status intentionally
+remains a stopped-generation record.
+
+For repeated evaluations of frozen Motus, sparse DSRL, ICON and Robometer on
+`shake_bottle`, `place_a2b_right` and `click_alarmclock`, use the
+[distinct-scene evaluation guide](../configs/robotwin_eval_scenes_distinct/README.md).
+It covers preparing missing sets, reusing published sets of 150 scenes, and
+reading per-scene and per-policy results. Re-evaluating the trained policies
+also requires their final checkpoints and suite run records.
+
 ## What to preserve
 
 | In Git | Restore separately |

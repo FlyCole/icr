@@ -9,7 +9,7 @@ import numpy as np
 import torch
 from rlinf.models.embodiment.reward.base_reward_model import BaseRewardModel
 
-from .http import ProgressSample, RobometerClient, sample_prefix, validate_frames
+from .http import ProgressSample, RobometerClient, sample_prefix_history, validate_frames
 
 
 @dataclass
@@ -96,9 +96,14 @@ class RobometerHTTPRewardModel(BaseRewardModel):
             float(cfg.get("connect_timeout_s", 5.0)),
             float(cfg.get("read_timeout_s", 120.0)),
             max_request_batch_size=cfg.get("max_request_batch_size"),
+            max_concurrent_requests=cfg.get("max_concurrent_requests", 1),
         )
         self._episodes: dict[int, _Episode] = {}
         self._video_info: dict[str, Any] = {}
+
+    def close(self) -> None:
+        """Drain reward HTTP workers and close their independent connections."""
+        self.client.close()
 
     def get_video_info(self) -> dict[str, Any]:
         """Return scores from the latest successful call for video annotation."""
@@ -328,7 +333,7 @@ class RobometerHTTPRewardModel(BaseRewardModel):
             episode.frames.extend(frame.copy() for frame in real_frames)
             episode.chunk_index += 1
             endpoint_index = len(samples)
-            prefix = sample_prefix(np.stack(episode.frames), self.max_frames)
+            prefix = sample_prefix_history(episode.frames, self.max_frames)
             samples.append(
                 ProgressSample(
                     prefix,
